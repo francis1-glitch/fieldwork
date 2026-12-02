@@ -144,6 +144,19 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
 .tagx{border:0;background:var(--tag);color:var(--copper-dk);border-radius:4px;padding:2px 7px;font-size:12.5px}
 .hint{font-size:12.5px;color:var(--ink-3);margin:0}
 .confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--copper-lt);border-radius:6px;padding:8px 10px;font-size:13.5px}
+/* packs (ready-made collections from the repo) and the share sheet */
+.packs{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--rule);padding-top:12px;margin-top:2px}
+.pack{display:flex;gap:12px;align-items:center;background:var(--page);border:1px solid var(--rule);border-radius:8px;padding:10px 12px}
+.pack .ptext{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pack .ptext strong{font-family:var(--serif);font-size:16px}
+.pack .pdesc{font-size:13px;color:var(--ink-2);line-height:1.45}
+.sharebox{display:flex;flex-direction:column;gap:10px}
+.sharebox .stat{font-family:var(--serif);font-size:30px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.sharebox .stat small{font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.12em;color:var(--ink-3);margin-left:8px}
+.sharebox .warn{background:var(--copper-lt);border-radius:6px;padding:8px 10px;font-size:13px;color:var(--copper-dk)}
+.sharebox .actions{flex-wrap:wrap}
+.sharebox a.btn{color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
+.sharescope{display:flex} .sharescope button{flex:1}
 
 .card{background:var(--page);border:1px solid var(--rule);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .card h2{font-size:20px}
@@ -418,7 +431,7 @@ function inline(text){
     if (s.startsWith('[[')){
       LINK_RE.lastIndex = 0; const lm = LINK_RE.exec(s);
       if (lm){ const target = lm[1].trim(), label = (lm[2]||target).trim(), exists = !!findByTitle(target);
-        out.push(el('button',{class:'wl'+(exists?'':' missing'), title: exists ? 'Open '+target : 'Create '+target, onclick:()=>openLink(target)}, label)); }
+        out.push(el('button',{class:'wl'+(exists?'':' missing'), 'data-t':target, title: exists ? 'Open '+target : 'Create '+target, onclick:()=>openLink(target)}, label)); }
       else out.push(document.createTextNode(s));
     }
     else if (s.startsWith('**')) out.push(el('strong',{text:s.slice(2,-2)}));
@@ -517,7 +530,7 @@ function renderNotes(app){
    or, if it has none, an automatic one from its collection tags. */
 const COLLECTIONS = [
   ['kitchen-codex','Kitchen Codex', [['recipe','Recipes'],['technique','Techniques'],['cuisine','Cuisines'],['foundation','Foundations'],['template','Templates']]],
-  ['esoteric-journal','Esoteric Journal', [['template','Templates']]],
+  ['esoteric-journal','Esoteric Journal', [['lung-health','Lung Health'],['template','Templates']]],
   ['palate','Palate', [['favorite','Favorites']]],
 ];
 const PALATE_KIND = {film:'Films', series:'Series', book:'Books', dish:'Dishes', character:'Characters'};
@@ -538,6 +551,7 @@ const saveOpen = () => { try{ localStorage.setItem('brain.open', JSON.stringify(
 const ICON_FOLDER = '<svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2.2h8.4A1.5 1.5 0 0 1 21 8.7V17.5A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>';
 const ICON_MAP = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="4" width="7" height="6" rx="1"/><rect x="8.5" y="14" width="7" height="6" rx="1"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg>';
 const ICON_FILE = '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg>';
+const ICON_SHARE = '<svg viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4M6 11.5v8h12v-8"/></svg>';
 function svgIcon(markup){ const t = document.createElement('span'); t.className='ficon'; t.innerHTML = markup; return t; } // static markup, no user content
 function drawTree(){
   const list = $('#list'); if (!list) return; list.replaceChildren();
@@ -562,6 +576,7 @@ function drawTree(){
     const row = el('div',{class:'trow fold',role:'treeitem','aria-expanded':String(open),style:'--d:'+depth},
       el('button',{class:'tbtn',onclick:()=>{ open ? openFolders.delete(nd.key) : openFolders.add(nd.key); saveOpen(); drawTree(); }},
         el('span',{class:'chev',text: open ? '▾' : '▸'}), svgIcon(ICON_FOLDER), el('span',{class:'tn',text:nd.name}), el('span',{class:'tc',text:String(n)})),
+      n ? el('button',{class:'tmap',title:'Share this folder, read-only','aria-label':'Share '+nd.name,onclick:()=>openShare('folder', {key:nd.key, name:nd.name})}, svgIcon(ICON_SHARE)) : null,
       n ? el('button',{class:'tmap',title:'Map this folder on a canvas','aria-label':'Map '+nd.name+' on a canvas',onclick:()=>folderCanvas(nd.key, nd.name)}, svgIcon(ICON_MAP)) : null);
     parent.append(row);
     if (!open) return;
@@ -643,6 +658,7 @@ function openNote(id){
     el('div',{class:'grp'},
       el('button',{class:'icon',text:'Move',title:'Move to a section or folder',onclick:()=>moveSheet(n)}),
       el('button',{class:'icon',text:'Map',title:'Build a canvas from this note’s links',onclick:()=>mapNote(id)}),
+      el('button',{class:'icon',text:'Share',title:'Share this note and the notes it links to, read-only',onclick:()=>openShare('note', id)}),
       el('button',{class:'icon','aria-pressed':String(!!n.pinned),text:n.pinned?'Pinned':'Pin',onclick:()=>{ n.pinned=!n.pinned; save(); openNote(id); }}),
       el('button',{class:'icon',text:'Edit',onclick:()=>openEditor(id)}))));
   sh.append(el('h2',{style:'font-size:24px',text:n.title}));
@@ -1424,8 +1440,156 @@ function openImportSheet(){
         el('button',{class:'btn primary',text:'Read pasted notes',onclick:()=>{ if(!ta.value.trim()){ toast('Paste something first.'); return; } show({notes:parseBundle(ta.value), canvases:[]}); }}),
         el('button',{class:'btn',text:'Choose file',onclick:()=>picker.click()}),
         el('button',{class:'btn ghost',text:'Copy format for Claude',onclick:async()=>{ try{ await navigator.clipboard.writeText(CLAUDE_FORMAT); toast('Copied. Paste it into Claude before your request.'); }catch(e){ ta.value=CLAUDE_FORMAT; toast('Copy the format from the box.'); } }})),
-      out, picker));
-  setTimeout(()=>ta.focus(),60);
+      packsBox(show, out), out, picker));
+  if (!matchMedia('(pointer:coarse)').matches) setTimeout(()=>ta.focus(),60);
+}
+/* ---------- packs: ready-made note collections kept in the repo (brain/packs/*.md, listed in packs/index.json).
+   Installing one is a normal import, so the preview shows what's new and what would update before anything changes. ---------- */
+const RAW_BASE = (() => { const h = location.hostname; if (!h.endsWith('.github.io')) return null; const repo = location.pathname.split('/').filter(Boolean)[0]; return repo ? 'https://raw.githubusercontent.com/'+h.split('.')[0]+'/'+repo+'/main/brain/' : null; })();
+async function repoText(path){
+  // raw GitHub first (live seconds after a commit), then the Pages copy (also what the offline cache holds)
+  const urls = (RAW_BASE ? [RAW_BASE+path+'?ts='+Date.now()] : []).concat(['./'+path]);
+  for (const u of urls){ try{ const r = await fetch(u, {cache:'no-store'}); if (r.ok) return await r.text(); }catch(e){} }
+  throw new Error('unreachable');
+}
+function packsBox(show, out){
+  const box = el('div',{class:'packs'}, el('span',{class:'label',text:'Packs'}), el('p',{class:'hint',text:'Loading ready-made collections…'}));
+  (async () => {
+    let list = [];
+    try{ const idx = JSON.parse(await repoText('packs/index.json')); list = (Array.isArray(idx.packs) ? idx.packs : []).filter(p => p && /^[a-z0-9-]+$/.test(String(p.id||''))); }
+    catch(e){ box.replaceChildren(el('span',{class:'label',text:'Packs'}), el('p',{class:'hint',text:'Packs load from the internet. Try again when you’re online.'})); return; }
+    box.replaceChildren(el('span',{class:'label',text:'Packs'}));
+    if (!list.length){ box.append(el('p',{class:'hint',text:'No packs yet.'})); return; }
+    for (const p of list){
+      const btn = el('button',{class:'btn',text:'Preview'});
+      btn.addEventListener('click', async () => {
+        btn.disabled = true; btn.textContent = 'Loading…';
+        try{ const notes = parseBundle(await repoText('packs/'+p.id+'.md')); show({notes, canvases:[]}); setTimeout(()=>out.scrollIntoView({behavior:'smooth',block:'nearest'}),50); }
+        catch(e){ toast('Couldn’t load that pack. Check your connection.'); }
+        btn.disabled = false; btn.textContent = 'Preview';
+      });
+      box.append(el('div',{class:'pack'},
+        el('div',{class:'ptext'}, el('strong',{text:String(p.name||p.id)}), el('span',{class:'hint',text:[p.collection, p.notes ? p.notes+' notes' : ''].filter(Boolean).join(' · ')}), p.description ? el('span',{class:'pdesc',text:String(p.description)}) : null),
+        btn));
+    }
+  })();
+  return box;
+}
+
+/* ---------- share: a note plus everything it links to (a hub), or a whole folder, read-only for someone without the app.
+   Nothing is uploaded anywhere. The notes are compressed into the link's #fragment, which browsers never send to a server,
+   and share.html unpacks and renders them. For very large hubs a self-contained .html file is the fallback. ---------- */
+function hubNotes(root, depth){
+  const seen = new Map([[root.id, root]]); let frontier = [root];
+  for (let d = 0; d < depth; d++){
+    const next = [];
+    for (const n of frontier) for (const t of linksOf(n.body)){ const b = findByTitle(t); if (b && !seen.has(b.id)){ seen.set(b.id, b); next.push(b); } }
+    frontier = next;
+  }
+  return [...seen.values()];
+}
+function folderNotesOf(key){
+  const depth = key.split('/').length;
+  return S.notes.filter(n => [n.section, ...folderOf(n)].slice(0, depth).join('/')===key)
+    .sort((a,b)=>(b.tags.includes('index')?1:0)-(a.tags.includes('index')?1:0) || (b.pinned?1:0)-(a.pinned?1:0) || a.title.localeCompare(b.title));
+}
+const pathOf = n => [SBYID[n.section] ? SBYID[n.section].name : 'Inbox', ...folderOf(n)].join(' / ');
+function shareBundle(title, notes){
+  return {v:1, t:title, d:new Date().toISOString().slice(0,10), n:notes.map(n => ({t:n.title, b:n.body, g:n.tags, p:pathOf(n)}))};
+}
+function b64url(bytes){ let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i+0x8000)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+async function encodeShare(obj){
+  const raw = new TextEncoder().encode(JSON.stringify(obj));
+  if (typeof CompressionStream!=='undefined'){
+    try{ return 'z.'+b64url(new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())); }catch(e){}
+  }
+  return 'j.'+b64url(raw);
+}
+const escHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SHARE_FILE_CSS = `:root{--paper:#faf6f0;--page:#fffaf3;--rule:#e8dbc6;--ink:#2c1a0e;--ink-2:#6b5444;--ink-3:#9a8574;--copper:#b5651d;--copper-dk:#8b4c16;--copper-lt:#fdf0e3;--hl:#fde3b4;--tag:#f6e2c4;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--paper:#17120d;--page:#211a13;--rule:#3a2e22;--ink:#f1e6d8;--ink-2:#c3b09c;--ink-3:#8f7c69;--copper:#e0934a;--copper-dk:#f0ac68;--copper-lt:#33241a;--hl:#5a4120;--tag:#3a2b1d;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15.5px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:680px;margin:0 auto;padding:28px 18px 60px}h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:0;font-weight:700}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--ink-3);font-weight:600}h1{font-size:30px;margin:6px 0 4px}.sub{color:var(--ink-3);font-size:13px}
+.toc{background:var(--page);border:1px solid var(--rule);border-radius:10px;padding:12px 16px;margin:18px 0}.toc ol{margin:6px 0 0;padding-left:20px}.toc a{color:var(--copper-dk)}
+.note{background:var(--page);border:1px solid var(--rule);border-radius:10px;padding:18px;margin:14px 0;box-shadow:0 1px 2px rgba(44,26,14,.05)}
+.path{font-size:11.5px;color:var(--ink-3);letter-spacing:.04em}.note h2{font-size:23px;margin:4px 0 6px}.tags{font-size:12.5px;color:var(--copper-dk);margin-bottom:6px}
+.render{font:16.5px/1.65 Georgia,"Times New Roman",serif;overflow-wrap:anywhere}.render h2{font-size:20px;margin:.8em 0 .3em}.render h3{font-size:17.5px;margin:.7em 0 .2em}
+.render p{margin:0 0 .7em}.render ul{margin:0 0 .7em;padding-left:22px}.render li{margin:.15em 0}.render mark{background:var(--hl);color:inherit;padding:0 2px;border-radius:2px}
+.render a{color:var(--copper-dk)}.render code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:var(--copper-lt);padding:1px 4px;border-radius:3px}
+.render blockquote{border-left:3px solid var(--copper);margin:0 0 .7em;padding:2px 0 2px 12px;color:var(--ink-2)}
+.wl{color:var(--copper-dk);text-decoration:underline;text-decoration-color:var(--copper);text-underline-offset:3px}.wl.missing{color:var(--ink-3);text-decoration-style:dashed}
+.meterrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:.25em 0}.meterrow .ml{font-weight:600}.meterrow .mt{color:var(--ink-2)}
+.dots{display:inline-flex;gap:3px;align-items:center}.dots i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--copper)}.dots i.on{background:var(--copper)}.dots i.half{background:linear-gradient(90deg,var(--copper) 50%,transparent 50%)}
+.top{display:inline-block;margin-top:6px;font-size:12.5px;color:var(--ink-3)}footer{text-align:center;color:var(--ink-3);font-size:12px;margin-top:28px}`;
+function shareFileHtml(title, notes){
+  const idx = new Map(notes.map((n,i)=>[norm(n.title), i]));
+  const box = document.createElement('div');
+  notes.forEach((n,i) => {
+    const body = n.body.trim() ? renderBody(n.body) : el('p',{class:'render',text:'(empty note)'});
+    // [[links]] become jumps inside the file when the target was shared, plain text when it wasn't
+    body.querySelectorAll('button.wl').forEach(b => { const j = idx.get(norm(b.dataset.t||'')); b.replaceWith(j!=null ? el('a',{class:'wl',href:'#n'+j,text:b.textContent}) : el('span',{class:'wl missing',text:b.textContent})); });
+    box.append(el('section',{class:'note',id:'n'+i}, el('div',{class:'path',text:pathOf(n)}), el('h2',{text:n.title}),
+      n.tags.length ? el('div',{class:'tags',text:n.tags.map(t=>'#'+t).join('  ')}) : null, body,
+      notes.length>1 ? el('a',{class:'top',href:'#top',text:'↑ All notes'}) : null));
+  });
+  const toc = notes.length>1 ? '<nav class="toc"><span class="eyebrow">'+notes.length+' notes</span><ol>'+notes.map((n,i)=>'<li><a href="#n'+i+'">'+escHtml(n.title)+'</a></li>').join('')+'</ol></nav>' : '';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escHtml(title)+'</title><style>'+SHARE_FILE_CSS+'</style></head><body><main id="top">'
+    +'<div class="eyebrow">Shared from Second Brain · read-only</div><h1>'+escHtml(title)+'</h1><div class="sub">'+notes.length+' note'+(notes.length===1?'':'s')+' · shared '+new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+'</div>'
+    +toc+box.innerHTML+'<footer>Read-only snapshot from Second Brain</footer></main></body></html>';
+}
+function openShare(kind, ref){
+  const root = kind==='note' ? S.notes.find(x=>x.id===ref) : null;
+  if (kind==='note' && !root) return;
+  const title = root ? root.title : ref.name;
+  const sh = sheet('short');
+  let depth = 1, cur = null, seq = 0;
+  const seg = root ? el('div',{class:'seg2 sharescope',role:'group','aria-label':'How much to share'}) : null;
+  const drawSeg = () => { if (!seg) return; seg.replaceChildren(
+    el('button',{'aria-pressed':String(depth===1),text:'Note + its links',onclick:()=>{ depth=1; drawSeg(); rebuild(); }}),
+    el('button',{'aria-pressed':String(depth===2),text:'Two levels deep',onclick:()=>{ depth=2; drawSeg(); rebuild(); }})); };
+  const info = el('div',{class:'sharebox'});
+  const linkFor = enc => new URL('share.html', location.href).href + '#' + enc;
+  async function rebuild(){
+    const my = ++seq;
+    const notes = root ? hubNotes(root, depth) : folderNotesOf(ref.key);
+    const ids = new Set(notes.map(n=>n.id));
+    const left = new Set(); for (const n of notes) for (const t of linksOf(n.body)){ const b = findByTitle(t); if (b && !ids.has(b.id)) left.add(b.id); }
+    const enc = await encodeShare(shareBundle(title, notes)); if (my!==seq) return;
+    cur = {notes, url: linkFor(enc)};
+    const k = cur.url.length;
+    info.replaceChildren(...[
+      el('div',{class:'stat'}, String(notes.length), el('small',{text: notes.length===1 ? 'note' : 'notes'})),
+      el('ul',{class:'plist'}, notes.slice(0,40).map(n => el('li',{}, n.title))),
+      notes.length>40 ? el('p',{class:'hint',text:'…and '+(notes.length-40)+' more.'}) : null,
+      left.size ? el('p',{class:'hint',text: left.size+' linked note'+(left.size===1?' isn’t':'s aren’t')+' included'+(root && depth===1 ? '. “Two levels deep” pulls in the next ring.' : '. Their links show as plain text.')}) : null,
+      root && notes.length===1 ? el('p',{class:'hint',text:'This note doesn’t link to any other notes yet, so only the note itself goes out.'}) : null,
+      k > 30000 ? el('p',{class:'warn',text:'This link is long ('+Math.round(k/1000)+'k characters). iMessage handles it, but some apps cut long links. “Send as file” is the safe route.'}) : null,
+      el('div',{class:'actions'},
+        el('button',{class:'btn primary',text: navigator.share ? 'Share link' : 'Copy link',onclick:()=>shareLink()}),
+        navigator.share ? el('button',{class:'btn',text:'Copy link',onclick:()=>copyLink()}) : null,
+        el('button',{class:'btn',text:'Send as file',onclick:()=>shareFile()}),
+        el('a',{class:'btn ghost',href:cur.url,target:'_blank',rel:'noopener',text:'Preview'})),
+      el('p',{class:'hint',text:'Read-only snapshot. Nothing is uploaded: the notes travel inside the link itself, so anyone you send it to can read them, and nobody can edit. Later edits won’t show up; share again to update.'})].filter(Boolean));
+  }
+  async function copyLink(){ if (!cur) return; try{ await navigator.clipboard.writeText(cur.url); toast('Link copied.'); }catch(e){ toast('Couldn’t copy on this device. Use Share link.'); } }
+  async function shareLink(){
+    if (!cur) return;
+    if (!navigator.share) return copyLink();
+    try{ await navigator.share({title: title+' · Second Brain', url: cur.url}); }catch(e){ if (!(e && e.name==='AbortError')) copyLink(); }
+  }
+  async function shareFile(){
+    if (!cur) return;
+    const fname = safeName(title).slice(0,60)+' (Second Brain).html';
+    const file = new File([shareFileHtml(title, cur.notes)], fname, {type:'text/html'});
+    try{ if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title}); return; } }catch(e){ if (e && e.name==='AbortError') return; }
+    const a = el('a',{href:URL.createObjectURL(file), download:fname}); document.body.append(a); a.click(); a.remove(); toast('Saved '+fname);
+  }
+  sh.append(el('div',{class:'shead'}, el('h2',{text:'Share'}), el('button',{class:'btn ghost',text:'Close',onclick:()=> root ? openNote(root.id) : closeLayer()})),
+    el('div',{class:'sbody'},
+      el('p',{class:'hint',text: root ? 'Send “'+title+'” and the notes it links to, for someone who doesn’t have your Second Brain.' : 'Send everything in “'+title+'” for someone who doesn’t have your Second Brain.'}),
+      seg, info));
+  drawSeg(); info.append(el('p',{class:'hint',text:'Packing…'})); rebuild();
 }
 async function readImport(fileList){
   const raw = [];
@@ -1553,7 +1717,7 @@ function renderSettings(app){
 
   app.append(el('div',{class:'card'}, el('h2',{text:'Writing tips'}),
     el('p',{class:'hint',text:'[[Note title]] links to another note (tap “[[ ]] Link” while editing to pick one)  ·  # Heading  ·  - list item  ·  > quote  ·  **bold**  ·  *italic*  ·  ==highlight==  ·  `code`. Web links become tappable. On the capture box, the first line is the title and #tags are picked up automatically. Renaming a note updates every link to it.'})));
-  app.append(el('p',{class:'hint',style:'text-align:center;margin:18px 0 6px',text:'Second Brain v1.11'}));
+  app.append(el('p',{class:'hint',style:'text-align:center;margin:18px 0 6px',text:'Second Brain v1.12'}));
 }
 
 /* ---------- boot ---------- */

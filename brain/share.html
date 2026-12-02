@@ -1,0 +1,226 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf6f0">
+<meta name="robots" content="noindex">
+<title>Shared notes · Second Brain</title>
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Figtree:wght@400;500;600&display=swap">
+<style>
+/* Read-only viewer for notes shared out of Second Brain. Same pocket-notebook look: warm paper, ink-brown, one copper accent. */
+:root{
+  --paper:#faf6f0; --page:#fffaf3; --rule:#e8dbc6; --ink:#2c1a0e; --ink-2:#6b5444; --ink-3:#9a8574;
+  --copper:#b5651d; --copper-dk:#8b4c16; --copper-lt:#fdf0e3; --hl:#fde3b4; --tag:#f6e2c4;
+  --serif:"Lora",Georgia,"Times New Roman",serif;
+  --sans:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --paper:#17120d; --page:#211a13; --rule:#3a2e22; --ink:#f1e6d8; --ink-2:#c3b09c; --ink-3:#8f7c69;
+  --copper:#e0934a; --copper-dk:#f0ac68; --copper-lt:#33241a; --hl:#5a4120; --tag:#3a2b1d; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:15.5px/1.55 var(--sans);-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+button{font:inherit;color:inherit;cursor:pointer}
+main{max-width:680px;margin:0 auto;padding:26px 18px 56px}
+h1,h2,h3{font-family:var(--serif);margin:0;font-weight:700;text-wrap:balance}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--ink-3);font-weight:600}
+header h1{font-size:30px;line-height:1.15;margin:8px 0 6px}
+.sub{color:var(--ink-3);font-size:13px;font-variant-numeric:tabular-nums}
+.toc{margin:18px 0 6px;background:var(--page);border:1px solid var(--rule);border-radius:10px}
+.toc summary{list-style:none;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:600;font-size:14px}
+.toc summary::-webkit-details-marker{display:none}
+.toc summary .chev{color:var(--ink-3);transition:transform .15s}
+.toc[open] summary .chev{transform:rotate(90deg)}
+.toc ol{margin:0;padding:0 8px 8px;list-style:none;counter-reset:n}
+.toc li button{display:flex;gap:10px;width:100%;text-align:left;border:0;background:none;padding:8px 6px;border-radius:6px;font-size:14.5px}
+.toc li button::before{counter-increment:n;content:counter(n);color:var(--ink-3);font-variant-numeric:tabular-nums;min-width:1.4em}
+.toc li button[aria-current="true"]{background:var(--copper-lt);color:var(--copper-dk);font-weight:600}
+.card{background:var(--page);border:1px solid var(--rule);border-radius:10px;padding:20px 18px;margin-top:14px;box-shadow:0 1px 2px rgba(44,26,14,.05)}
+.path{font-size:11.5px;color:var(--ink-3);letter-spacing:.03em}
+.card > h2{font-size:25px;line-height:1.2;margin:6px 0 8px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tag{background:var(--tag);color:var(--copper-dk);border-radius:4px;padding:2px 7px;font-size:12.5px}
+.render{font:16.5px/1.65 var(--serif);overflow-wrap:anywhere}
+.render h2{font-size:21px;margin:.8em 0 .3em} .render h3{font-size:18px;margin:.7em 0 .2em}
+.render p{margin:0 0 .7em} .render ul{margin:0 0 .7em;padding-left:22px} .render li{margin:.15em 0}
+.render mark{background:var(--hl);color:inherit;padding:0 2px;border-radius:2px}
+.render a{color:var(--copper-dk)}
+.render code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:var(--copper-lt);padding:1px 4px;border-radius:3px}
+.render blockquote{border-left:3px solid var(--copper);margin:0 0 .7em;padding:2px 0 2px 12px;color:var(--ink-2)}
+.wl{border:0;background:none;padding:0;font:inherit;color:var(--copper-dk);text-decoration:underline;text-decoration-color:var(--copper);text-underline-offset:3px}
+.wl.missing{color:var(--ink-3);text-decoration-style:dashed;cursor:default}
+.meterrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:.25em 0}
+.meterrow .ml{font-weight:600}
+.meterrow .mt{color:var(--ink-2)}
+.dots{display:inline-flex;gap:3px;align-items:center}
+.dots i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--copper);box-sizing:border-box}
+.dots i.on{background:var(--copper)}
+.dots i.half{background:linear-gradient(90deg,var(--copper) 50%,transparent 50%)}
+.back{margin-top:16px;padding-top:12px;border-top:1px solid var(--rule);display:flex;flex-direction:column;gap:4px}
+.back button{border:0;background:none;text-align:left;padding:6px 0;color:var(--copper-dk);font-size:14.5px}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-3);font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
+.pager button{flex:1;min-width:0;border:1px solid var(--rule);background:var(--page);border-radius:8px;padding:10px 12px;text-align:left;font-size:13.5px;color:var(--ink-2)}
+.pager button:last-child{text-align:right}
+.pager button span{display:block;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pager button:disabled{visibility:hidden}
+.problem{margin-top:40px;text-align:center;color:var(--ink-2)}
+.problem h1{font-size:24px;margin-bottom:8px}
+footer{text-align:center;color:var(--ink-3);font-size:12px;margin-top:30px}
+</style>
+</head><body>
+<main id="app"><p class="sub">Opening…</p></main>
+<script>
+(function(){
+'use strict';
+const $ = s => document.querySelector(s);
+function el(tag, attrs, ...kids){
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})){
+    if (k==='class') n.className=v; else if (k==='text') n.textContent=v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v===true) n.setAttribute(k,''); else if (v!==false && v!=null) n.setAttribute(k,v);
+  }
+  for (const c of kids.flat()) if (c!=null && c!==false) n.append(c.nodeType?c:document.createTextNode(String(c)));
+  return n;
+}
+const norm = t => String(t).trim().toLowerCase();
+const LINK_RE = /\[\[([^\]\n|#]+)(?:#[^\]\n|]*)?(?:\|([^\]\n]+))?\]\]/g;
+let D = null, byTitle = new Map(), cur = 0;
+
+/* ---------- unpack the link: #z.<base64url deflate-raw JSON> or #j.<base64url JSON> ---------- */
+function fromB64url(s){ s = s.replace(/-/g,'+').replace(/_/g,'/'); while (s.length % 4) s += '='; const bin = atob(s), out = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i); return out; }
+async function decode(hash){
+  const m = /^([zj])\.([A-Za-z0-9_-]+)$/.exec(hash); if (!m) throw new Error('format');
+  let bytes = fromB64url(m[2]);
+  if (m[1]==='z'){
+    if (typeof DecompressionStream==='undefined') throw new Error('browser');
+    bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  }
+  const d = JSON.parse(new TextDecoder().decode(bytes));
+  if (!d || !Array.isArray(d.n) || !d.n.length) throw new Error('empty');
+  d.n = d.n.map(x => ({t:String(x.t||'Untitled'), b:String(x.b||''), g:Array.isArray(x.g)?x.g.map(String):[], p:String(x.p||'')}));
+  return d;
+}
+
+/* ---------- the same light Markdown as the app, built from DOM nodes (never innerHTML) ---------- */
+function meterOf(line){
+  const m = /^\s*(?:\*\*)?([A-Za-z][^:*\n]{1,30}?)(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.+)$/.exec(line); if (!m) return null;
+  const label = m[1].trim(); let v = m[2].trim(), on, max, rest;
+  let k = /^(\d+(?:\.5)?)\s*\/\s*(5|10)\b\s*(.*)$/.exec(v);
+  if (k){ on = parseFloat(k[1]); max = +k[2]; rest = k[3]; }
+  else if ((k = /^([●○◐]{3,10}|[★☆½]{3,10})\s*(.*)$/.exec(v))){
+    const g = k[1]; on = (g.match(/[●★]/g)||[]).length + ((g.match(/[◐½]/g)||[]).length ? 0.5 : 0); max = (g.match(/[●○◐★☆½]/g)||[]).length; rest = k[2];
+    if (/[★☆½]/.test(g) && max < 5) max = 5;
+  } else return null;
+  if (!(on>=0 && on<=max)) return null;
+  const dots = el('span',{class:'dots',role:'img','aria-label':label+' '+on+' of '+max});
+  for (let i=1;i<=max;i++) dots.append(el('i',{class: on>=i ? 'on' : (on>=i-0.5 ? 'half' : '')}));
+  rest = rest.replace(/^[\s—–·,(-]+|\)$/g,'').replace(/^\*\*\s*/,'').trim();
+  return el('span',{class:'meterrow'}, el('span',{class:'ml',text:label}), dots, rest ? el('span',{class:'mt'}, inline(rest)) : null);
+}
+function inline(text){
+  const out = []; const re = /(\[\[[^\]\n]+\]\]|\*\*[^*]+\*\*|==[^=]+==|\*[^*]+\*|`[^`]+`|https?:\/\/[^\s)]+)/g; let last = 0, m;
+  while ((m = re.exec(text))){
+    if (m.index > last) out.push(document.createTextNode(text.slice(last, m.index)));
+    const s = m[0];
+    if (s.startsWith('[[')){
+      LINK_RE.lastIndex = 0; const lm = LINK_RE.exec(s);
+      if (lm){ const target = lm[1].trim(), label = (lm[2]||target).trim(), j = byTitle.get(norm(target));
+        out.push(j!=null ? el('button',{class:'wl',onclick:()=>show(j, true)}, label) : el('span',{class:'wl missing',title:'Not included in this share'}, label)); }
+      else out.push(document.createTextNode(s));
+    }
+    else if (s.startsWith('**')) out.push(el('strong',{text:s.slice(2,-2)}));
+    else if (s.startsWith('==')) out.push(el('mark',{text:s.slice(2,-2)}));
+    else if (s.startsWith('`')) out.push(el('code',{text:s.slice(1,-1)}));
+    else if (s.startsWith('*')) out.push(el('em',{text:s.slice(1,-1)}));
+    else out.push(el('a',{href:s,target:'_blank',rel:'noopener',text:s}));
+    last = m.index + s.length;
+  }
+  if (last < text.length) out.push(document.createTextNode(text.slice(last)));
+  return out;
+}
+function renderBody(body){
+  const root = el('div',{class:'render'}); let ul = null, para = [];
+  const flush = () => { if (para.length){ root.append(el('p',{}, inline(para.join(' ')))); para = []; } };
+  for (const raw of body.split('\n')){
+    const line = raw.trimEnd();
+    if (/^\s*[-*]\s+/.test(line)){ flush(); if (!ul){ ul = el('ul'); root.append(ul); } const item = line.replace(/^\s*[-*]\s+/,''), mt = meterOf(item); ul.append(el('li',{}, mt || inline(item))); continue; }
+    ul = null;
+    if (!line.trim()){ flush(); continue; }
+    if (!/^#/.test(line)){ const mt = meterOf(line); if (mt){ flush(); root.append(el('div',{}, mt)); continue; } }
+    if (/^##\s+/.test(line)){ flush(); root.append(el('h3',{}, inline(line.replace(/^##\s+/,'')))); continue; }
+    if (/^#\s+/.test(line)){ flush(); root.append(el('h2',{}, inline(line.replace(/^#\s+/,'')))); continue; }
+    if (/^>\s?/.test(line)){ flush(); root.append(el('blockquote',{}, inline(line.replace(/^>\s?/,'')))); continue; }
+    para.push(line);
+  }
+  flush();
+  if (!body.trim()) root.append(el('p',{class:'sub',text:'(empty note)'}));
+  return root;
+}
+function linksOf(body){ const out = new Set(); let m; LINK_RE.lastIndex = 0; while ((m = LINK_RE.exec(body))) out.add(norm(m[1])); return out; }
+
+/* ---------- page ---------- */
+function show(i, push){
+  if (i==null || i<0 || i>=D.n.length) i = 0;
+  cur = i;
+  const n = D.n[i], view = $('#view');
+  const back = D.n.map((x,j)=>[x,j]).filter(([x,j]) => j!==i && linksOf(x.b).has(norm(n.t)));
+  view.replaceChildren(
+    n.p ? el('div',{class:'path',text:n.p}) : null,
+    el('h2',{text:n.t}),
+    n.g.length ? el('div',{class:'tags'}, n.g.map(t=>el('span',{class:'tag',text:'#'+t}))) : null,
+    renderBody(n.b),
+    back.length ? el('div',{class:'back'}, el('span',{class:'label',text:'Linked from · '+back.length}), back.map(([x,j]) => el('button',{onclick:()=>show(j, true)}, x.t))) : null);
+  const pager = $('#pager');
+  if (pager){
+    const [prev, next] = pager.children;
+    prev.disabled = i===0; next.disabled = i===D.n.length-1;
+    prev.replaceChildren('← Previous', el('span',{text: i>0 ? D.n[i-1].t : ''}));
+    next.replaceChildren('Next →', el('span',{text: i<D.n.length-1 ? D.n[i+1].t : ''}));
+  }
+  document.querySelectorAll('.toc li button').forEach((b,j)=>b.setAttribute('aria-current', String(j===i)));
+  document.title = n.t + ' · ' + D.t;
+  if (push){ try{ history.pushState({i}, '', location.href); }catch(e){} const c = $('#view'); if (c.getBoundingClientRect().top < 0) c.scrollIntoView({block:'start'}); }
+}
+function page(){
+  const app = $('#app'); app.replaceChildren();
+  const when = D.d ? new Date(D.d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : '';
+  app.append(el('header',{},
+    el('div',{class:'eyebrow',text:'Shared from Second Brain · read-only'}),
+    el('h1',{text:D.t}),
+    el('div',{class:'sub',text: D.n.length+' note'+(D.n.length===1?'':'s')+(when ? ' · shared '+when : '')})));
+  if (D.n.length > 1){
+    const toc = el('details',{class:'toc'}, el('summary',{}, el('span',{text:'All notes'}), el('span',{class:'chev',text:'›'})),
+      el('ol',{}, D.n.map((x,j) => el('li',{}, el('button',{onclick:()=>{ toc.open = false; show(j, true); }}, x.t)))));
+    if (D.n.length <= 6) toc.open = true;
+    app.append(toc);
+  }
+  app.append(el('article',{class:'card',id:'view'}));
+  if (D.n.length > 1) app.append(el('div',{class:'pager',id:'pager'}, el('button',{onclick:()=>show(cur-1, true)}), el('button',{onclick:()=>show(cur+1, true)})));
+  app.append(el('footer',{text:'A read-only snapshot. It won’t change if the original notes do.'}));
+}
+function problem(title, text){ $('#app').replaceChildren(el('div',{class:'problem'}, el('h1',{text:title}), el('p',{text:text}))); }
+
+window.addEventListener('hashchange', () => location.reload()); // a different share pasted into an open tab
+window.addEventListener('popstate', e => { if (D) show(e.state && typeof e.state.i==='number' ? e.state.i : 0, false); });
+(async () => {
+  const h = location.hash.replace(/^#/,'');
+  if (!h){ problem('Nothing to show', 'This page opens notes shared from Second Brain. The link you used looks incomplete. Ask for it again.'); return; }
+  try{ D = await decode(h); }
+  catch(e){
+    if (e && e.message==='browser') problem('This browser can’t open it', 'Try a current version of Safari, Chrome or Firefox, or ask for the file version instead.');
+    else problem('This link is damaged', 'Part of it probably got cut off when it was sent. Ask for it again, or for the file version.');
+    return;
+  }
+  D.n.forEach((x,j) => { if (!byTitle.has(norm(x.t))) byTitle.set(norm(x.t), j); });
+  page();
+  const st = history.state && typeof history.state.i==='number' ? history.state.i : 0;
+  try{ history.replaceState({i:st}, '', location.href); }catch(e){}
+  show(st, false);
+})();
+})();
+</script>
+</body></html>
