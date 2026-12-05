@@ -22,4 +22,6 @@ Settings (gear) → Copy backup, then Restore from backup on the other device.
 - **Dry Run** (rehearse real conversations): `https://<your-username>.github.io/fieldwork/dryrun/`
 - **Palate** (personal taste model): `https://<your-username>.github.io/fieldwork/palate/`. Its movie & TV catalog is built weekly by the `Palate catalog` GitHub Action, which needs a `TMDB_API_KEY` repo secret.
 
+- **Bench** (accounting AI benchmark runner): `https://<your-username>.github.io/fieldwork/bench/`. Runs the tax suites from the public skills repo on any model Puter hosts and grades them against the answer keys. Not an installed app; results stay in the browser until you download them.
+
 Each installs separately (open its link, then Add to Home Screen) and keeps its own data on the phone.

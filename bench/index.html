@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#edecea">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<title>Bench</title>
+<style>
+  /* Bench: run the tax suites on any model Puter hosts, graded against the answer keys. */
+  :root{
+    --bg:#edecea; --surface:#fcfcfb; --surface-2:#e5e4e1; --line:#dad9d4;
+    --ink:#19191b; --muted:#7a7a74; --accent:#19191b; --accent-ink:#fcfcfb;
+    --pass:#49705c; --miss:#a1503f; --warn:#9a7a39;
+    --display:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+    --sans:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#161618; --surface:#1f1f22; --surface-2:#282829; --line:#34343a;
+      --ink:#efefe9; --muted:#9a9a92; --accent:#efefe9; --accent-ink:#161618;
+      --pass:#8fb3a0; --miss:#e08f7c; --warn:#d2a65f; color-scheme:dark; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5;-webkit-font-smoothing:antialiased;
+    padding:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right));
+    padding-block:34px calc(env(safe-area-inset-bottom) + 24px)}
+  .wrap{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+  .eyebrow{font-size:.66rem;letter-spacing:.26em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0}
+  h1{font-family:var(--display);font-weight:600;font-size:2.7rem;line-height:.95;letter-spacing:-.01em;margin:.3rem 0 0}
+  .sub{margin:.5rem 0 0;color:var(--muted);font-size:.88rem}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 16px 18px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .card h2{font-size:.66rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 12px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .row + .row{margin-top:12px}
+  label.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:200px;font-size:.8rem;font-weight:600}
+  input[type=text]{font:inherit;font-family:var(--mono);font-size:.9rem;padding:11px 12px;border:1px solid var(--line);
+    border-radius:12px;background:var(--bg);color:var(--ink);outline:none;width:100%}
+  input[type=text]:focus{border-color:var(--ink)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--line);border-radius:999px;
+    font-size:.82rem;cursor:pointer;background:var(--bg);min-height:40px;user-select:none}
+  .chip input{accent-color:var(--ink);width:16px;height:16px;margin:0}
+  button{font:inherit;font-weight:600;font-size:.84rem;border-radius:12px;padding:11px 15px;border:1px solid var(--line);
+    background:var(--surface);color:var(--ink);cursor:pointer;min-height:44px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;letter-spacing:.02em}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button:focus-visible,.chip:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+  .status{font-size:.85rem;color:var(--muted)}
+  .status b{color:var(--ink);font-weight:600}
+  .bar{height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin-top:12px}
+  .bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
+  table{width:100%;border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}
+  th{font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  td.num,th.num{text-align:right}
+  tr.total td{font-weight:700;border-bottom:none}
+  .big{font-family:var(--display);font-size:1.6rem;font-weight:600;line-height:1}
+  .misses{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto}
+  .miss{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.8rem;background:var(--bg)}
+  .miss .k{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+  .miss .q{margin:3px 0}
+  .miss .v{font-family:var(--mono);font-size:.78rem}
+  .miss .v b{color:var(--miss);font-weight:500}
+  .note{font-size:.8rem;color:var(--muted);margin:10px 0 0}
+  .log{font-family:var(--mono);font-size:.74rem;color:var(--muted);white-space:pre-wrap;margin:10px 0 0;min-height:1em}
+  .log.err{color:var(--miss)}
+  footer{text-align:center;font-size:.7rem;color:var(--muted);letter-spacing:.08em;padding-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Fieldwork · Benchmark</p>
+    <h1>Bench</h1>
+    <p class="sub">Runs the four tax suites (82 cases, 240 checks) on any model Puter hosts, with and without the playbook, and grades every answer against the computed key. Uses your free Puter allowance and picks up where it stopped.</p>
+  </header>
+
+  <section class="card" aria-labelledby="h-acct">
+    <h2 id="h-acct">Puter account</h2>
+    <div class="row">
+      <span class="status" id="who">Checking sign-in…</span>
+      <button id="signin" type="button">Sign in to Puter</button>
+    </div>
+    <p class="note">Calls run on your Puter account's free monthly allowance. If it runs out mid-run, your progress is saved here. Resume next month, or after topping up.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-setup">
+    <h2 id="h-setup">Setup</h2>
+    <div class="row">
+      <label class="field">Model ID
+        <input type="text" id="model" value="amazon/ergo-1.0" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
+    <div class="row">
+      <div class="chips" role="group" aria-label="Modes">
+        <label class="chip"><input type="checkbox" id="m-bare" checked> Without playbook</label>
+        <label class="chip"><input type="checkbox" id="m-book" checked> With playbook</label>
+      </div>
+    </div>
+    <div class="row">
+      <div class="chips" role="group" aria-label="Suites" id="suites"></div>
+    </div>
+    <div class="row">
+      <button id="smoke" type="button">Test one case</button>
+      <button id="run" type="button" class="primary">Run all</button>
+      <button id="stop" type="button" disabled>Stop</button>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <p class="status" id="prog" aria-live="polite">Loading suites…</p>
+    <p class="log" id="log" aria-live="polite"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-score">
+    <h2 id="h-score">Scores for this model</h2>
+    <table>
+      <thead><tr><th>Suite</th><th class="num">Without playbook</th><th class="num">With playbook</th></tr></thead>
+      <tbody id="score"></tbody>
+    </table>
+    <p class="note">Checks passed out of checks graded so far. The case count shows how much of each suite has run.</p>
+    <div class="row" style="margin-top:14px">
+      <button id="dl" type="button">Download results</button>
+      <button id="clear" type="button">Clear this model's results</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-miss">
+    <h2 id="h-miss">Misses</h2>
+    <div class="misses" id="misses"><p class="note">None yet.</p></div>
+  </section>
+
+  <footer>Bench v1.0 · suites from the public skills repo</footer>
+</div>
+
+<script src="https://js.puter.com/v2/"></script>
+<script src="core.js"></script>
+<script>
+(function () {
+  "use strict";
+  var C = window.BenchCore;
+  var STORE = "bench.v1";
+  var MODES = [
+    { id: "bare", label: "Without playbook", el: "m-bare" },
+    { id: "book", label: "With playbook", el: "m-book" }
+  ];
+  var CALL_TIMEOUT_MS = 10 * 60 * 1000;
+  var $ = function (id) { return document.getElementById(id); };
+  var data = {};      // suiteId -> {intro, cases, byCase, playbook}
+  var stopping = false, running = false;
+
+  // ---------- storage ----------
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE)) || { runs: {} }; } catch (e) { return { runs: {} }; }
+  }
+  var db = load();
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(db)); }
+    catch (e) { log("Couldn't save progress in this browser: " + e.message, true); }
+  }
+  function slot(model, mode, suite) {
+    var r = db.runs;
+    r[model] = r[model] || {};
+    r[model][mode] = r[model][mode] || {};
+    r[model][mode][suite] = r[model][mode][suite] || {};
+    return r[model][mode][suite];
+  }
+  function model() { return $("model").value.trim(); }
+
+  // ---------- ui helpers ----------
+  function log(msg, isErr) { var el = $("log"); el.textContent = msg || ""; el.className = "log" + (isErr ? " err" : ""); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function chosenSuites() {
+    return C.SUITES.filter(function (s) { var b = $("s-" + s.id); return b && b.checked; });
+  }
+  function chosenModes() { return MODES.filter(function (m) { return $(m.el).checked; }); }
+
+  // ---------- suites ----------
+  function buildSuiteChips() {
+    $("suites").innerHTML = C.SUITES.map(function (s) {
+      return '<label class="chip"><input type="checkbox" id="s-' + s.id + '" checked> ' + esc(s.label) + "</label>";
+    }).join("");
+  }
+  function fetchText(u) {
+    return fetch(u, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error(r.status + " for " + u);
+      return r.text();
+    });
+  }
+  function loadSuites() {
+    return Promise.all(C.SUITES.map(function (s) {
+      var u = C.urls(s.id);
+      return Promise.all([fetchText(u.cases), fetchText(u.key), fetchText(u.playbook)]).then(function (x) {
+        var parsed = C.parseCases(x[0]);
+        var key = JSON.parse(x[1]);
+        data[s.id] = { intro: parsed.intro, cases: parsed.cases, byCase: C.checksByCase(key), playbook: x[2] };
+      });
+    }));
+  }
+
+  // ---------- render ----------
+  function cell(model, mode, s) {
+    var done = (((db.runs[model] || {})[mode] || {})[s.id]) || {};
+    var passed = 0, graded = 0, cases = 0;
+    Object.keys(done).forEach(function (n) {
+      cases++;
+      (done[n].rows || []).forEach(function (r) { graded++; if (r.ok) passed++; });
+    });
+    var totalCases = data[s.id] ? data[s.id].cases.length : 0;
+    return { passed: passed, graded: graded, cases: cases, totalCases: totalCases };
+  }
+  function render() {
+    var m = model();
+    var tot = { bare: { p: 0, g: 0 }, book: { p: 0, g: 0 } };
+    var rows = C.SUITES.map(function (s) {
+      var tds = MODES.map(function (md) {
+        var c = cell(m, md.id, s);
+        tot[md.id].p += c.passed; tot[md.id].g += c.graded;
+        if (!c.cases) return '<td class="num">–</td>';
+        return '<td class="num"><b>' + c.passed + "/" + c.graded + "</b><br><span class=\"status\">" +
+          c.cases + " of " + c.totalCases + " cases</span></td>";
+      }).join("");
+      return "<tr><td>" + esc(s.label) + "</td>" + tds + "</tr>";
+    });
+    rows.push('<tr class="total"><td>All suites</td>' + MODES.map(function (md) {
+      var t = tot[md.id];
+      if (!t.g) return '<td class="num">–</td>';
+      return '<td class="num"><span class="big">' + (100 * t.p / t.g).toFixed(1) + '%</span><br><span class="status">' +
+        t.p + "/" + t.g + " checks</span></td>";
+    }).join("") + "</tr>");
+    $("score").innerHTML = rows.join("");
+    renderMisses(m);
+    renderProgress();
+  }
+  function renderMisses(m) {
+    var out = [];
+    MODES.forEach(function (md) {
+      C.SUITES.forEach(function (s) {
+        var done = (((db.runs[m] || {})[md.id] || {})[s.id]) || {};
+        Object.keys(done).sort(function (a, b) { return a - b; }).forEach(function (n) {
+          var rec = done[n];
+          (rec.rows || []).forEach(function (r) {
+            if (r.ok) return;
+            out.push('<div class="miss"><div class="k">' + esc(s.label) + " · case " + n + " · " + esc(r.id) + " · " + esc(md.label) +
+              (rec.parseError ? " · reply had no readable JSON" : "") + '</div><div class="q">' + esc(r.check) +
+              '</div><div class="v">expected ' + esc(r.expected) + " · got <b>" + esc(r.got === null ? "nothing" : r.got) + "</b></div></div>");
+          });
+        });
+      });
+    });
+    $("misses").innerHTML = out.length ? out.join("") : '<p class="note">None yet.</p>';
+  }
+  function plan() {
+    var m = model(), jobs = [];
+    chosenSuites().forEach(function (s) {
+      var d = data[s.id]; if (!d) return;
+      d.cases.forEach(function (c) {
+        chosenModes().forEach(function (md) {
+          var done = slot(m, md.id, s.id)[c.n];
+          if (!done) jobs.push({ suite: s, c: c, mode: md });
+        });
+      });
+    });
+    return jobs;
+  }
+  function renderProgress() {
+    if (running) return;
+    var m = model(), total = 0, done = 0;
+    chosenSuites().forEach(function (s) {
+      var d = data[s.id]; if (!d) return;
+      chosenModes().forEach(function (md) {
+        total += d.cases.length;
+        done += Object.keys(slot(m, md.id, s.id)).length;
+      });
+    });
+    $("bar").style.width = total ? (100 * done / total) + "%" : "0";
+    $("prog").innerHTML = total ? "<b>" + done + " of " + total + "</b> calls done for " + esc(m || "no model") +
+      (done === total && total ? ". Finished." : ".") : "Pick at least one suite and one mode.";
+  }
+
+  // ---------- puter ----------
+  function signedIn() {
+    try { return !!(window.puter && puter.auth && puter.auth.isSignedIn()); } catch (e) { return false; }
+  }
+  function refreshWho() {
+    if (!window.puter) { $("who").textContent = "Puter didn't load. Check your connection and reload."; return; }
+    if (signedIn()) {
+      $("who").innerHTML = "Signed in.";
+      $("signin").textContent = "Switch account";
+      Promise.resolve().then(function () { return puter.auth.getUser(); }).then(function (u) {
+        if (u && u.username) $("who").innerHTML = "Signed in as <b>" + esc(u.username) + "</b>.";
+      }).catch(function () {});
+    } else {
+      $("who").textContent = "Not signed in. A free Puter account is all you need.";
+      $("signin").textContent = "Sign in to Puter";
+    }
+  }
+  function withTimeout(p, ms) {
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () { reject(new Error("No reply after " + Math.round(ms / 60000) + " minutes")); }, ms);
+      p.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+    });
+  }
+  function errText(e) {
+    if (!e) return "Unknown error";
+    if (typeof e === "string") return e;
+    if (e.error && (e.error.message || e.error.code)) return e.error.message || e.error.code;
+    return e.message || e.code || JSON.stringify(e).slice(0, 300);
+  }
+  function outOfAllowance(msg) {
+    return /insufficient|funds|allowance|quota|credit|limit|402|payment|usage/i.test(msg);
+  }
+
+  async function runJob(job) {
+    var m = model();
+    var d = data[job.suite.id];
+    var msgs = C.buildMessages(d.intro, job.c.block, job.mode.id === "book" ? d.playbook : null);
+    var t0 = Date.now();
+    var resp = await withTimeout(puter.ai.chat(msgs, { model: m }), CALL_TIMEOUT_MS);
+    var text = C.textOf(resp);
+    var answers = C.extractAnswers(text);
+    var checks = d.byCase[job.c.n] || [];
+    var rows = C.gradeCase(checks, answers);
+    slot(m, job.mode.id, job.suite.id)[job.c.n] = {
+      rows: rows, answers: answers, parseError: !answers, ms: Date.now() - t0,
+      at: new Date().toISOString(), usage: resp && resp.usage ? resp.usage : null,
+      reply: text.length > 6000 ? text.slice(0, 6000) + " …[cut]" : text
+    };
+    save();
+  }
+
+  async function run(jobs, label) {
+    if (!model()) { log("Enter a model ID first.", true); return; }
+    if (!signedIn()) {
+      try { await puter.auth.signIn(); } catch (e) { log("Sign in to Puter first.", true); return; }
+      refreshWho();
+    }
+    if (!jobs.length) { log("Nothing left to run for this selection."); render(); return; }
+    running = true; stopping = false;
+    $("run").disabled = $("smoke").disabled = true; $("stop").disabled = false;
+    var done = 0, total = jobs.length, started = Date.now();
+    log("");
+    for (var i = 0; i < jobs.length; i++) {
+      if (stopping) break;
+      var j = jobs[i];
+      $("prog").innerHTML = "<b>" + label + ":</b> " + esc(j.suite.label) + ", case " + j.c.n + ", " + esc(j.mode.label).toLowerCase() +
+        " (" + (done + 1) + " of " + total + ")";
+      $("bar").style.width = (100 * done / total) + "%";
+      var attempt = 0;
+      while (true) {
+        try { await runJob(j); break; }
+        catch (e) {
+          var msg = errText(e);
+          if (outOfAllowance(msg)) {
+            log("Stopped: Puter says " + msg + ". Your progress is saved. This is most likely the free allowance running out.", true);
+            stopping = true; break;
+          }
+          if (attempt++ < 1) { log("Call failed (" + msg + "). Retrying once…", true); await new Promise(function (r) { setTimeout(r, 5000); }); continue; }
+          log("Stopped after a failed call: " + msg + ". Progress is saved; press Run all to continue.", true);
+          stopping = true; break;
+        }
+      }
+      if (!stopping || slot(model(), j.mode.id, j.suite.id)[j.c.n]) done++;
+      running = false; render(); running = true;
+    }
+    running = false;
+    $("run").disabled = $("smoke").disabled = false; $("stop").disabled = true;
+    var mins = ((Date.now() - started) / 60000).toFixed(1);
+    if (!$("log").classList.contains("err")) log("Done: " + done + " call" + (done === 1 ? "" : "s") + " in " + mins + " min.");
+    render();
+  }
+
+  // ---------- results file ----------
+  function download() {
+    var m = model();
+    var summary = {};
+    MODES.forEach(function (md) {
+      summary[md.id] = {};
+      C.SUITES.forEach(function (s) { summary[md.id][s.id] = cell(m, md.id, s); });
+    });
+    var out = {
+      model: m, exported: new Date().toISOString(), source: C.SRC, provider: "Puter.js",
+      prompt: { system: C.SYSTEM, rules: C.RULES, playbookMode: "skill file appended to the system prompt" },
+      summary: summary, runs: db.runs[m] || {}
+    };
+    var blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "bench-" + m.replace(/[^a-z0-9.-]+/gi, "_") + "-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+
+  // ---------- wire up ----------
+  buildSuiteChips();
+  $("signin").addEventListener("click", function () {
+    Promise.resolve().then(function () { return puter.auth.signIn(); })
+      .then(refreshWho).catch(function (e) { log("Sign-in didn't finish: " + errText(e), true); });
+  });
+  $("run").addEventListener("click", function () { run(plan(), "Running"); });
+  $("smoke").addEventListener("click", function () {
+    var jobs = plan();
+    var first = jobs[0];
+    run(first ? jobs.filter(function (j) { return j.suite.id === first.suite.id && j.c.n === first.c.n; }) : [], "Test");
+  });
+  $("stop").addEventListener("click", function () { stopping = true; log("Stopping after the current call…"); });
+  $("dl").addEventListener("click", download);
+  $("clear").addEventListener("click", function () {
+    var m = model();
+    if (!db.runs[m]) { log("Nothing saved for " + m + "."); return; }
+    if (!window.confirm("Delete every saved result for " + m + "?")) return;
+    delete db.runs[m]; save(); render(); log("Cleared " + m + ".");
+  });
+  document.querySelectorAll("input").forEach(function (el) {
+    el.addEventListener("change", render);
+  });
+  $("model").addEventListener("input", render);
+
+  refreshWho();
+  loadSuites().then(function () { render(); })
+    .catch(function (e) { $("prog").textContent = "Couldn't load the suites: " + e.message; });
+})();
+</script>
+</body>
+</html>
