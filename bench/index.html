@@ -135,7 +135,7 @@
     <div class="misses" id="misses"><p class="note">None yet.</p></div>
   </section>
 
-  <footer>Bench v1.0 · suites from the public skills repo</footer>
+  <footer>Bench v1.1 · suites from the public skills repo</footer>
 </div>
 
 <script src="https://js.puter.com/v2/"></script>
@@ -319,15 +319,17 @@
   async function runJob(job) {
     var m = model();
     var d = data[job.suite.id];
-    var msgs = C.buildMessages(d.intro, job.c.block, job.mode.id === "book" ? d.playbook : null);
+    var msgs = C.buildMessages(d.intro, C.withReferences(d.cases, job.c), job.mode.id === "book" ? d.playbook : null);
     var t0 = Date.now();
     var resp = await withTimeout(puter.ai.chat(msgs, { model: m }), CALL_TIMEOUT_MS);
     var text = C.textOf(resp);
+    // An empty reply is a failed call (it happened right as an allowance ran out), not a wrong answer.
+    if (!text.trim()) throw new Error("Empty reply from the model");
     var answers = C.extractAnswers(text);
     var checks = d.byCase[job.c.n] || [];
     var rows = C.gradeCase(checks, answers);
     slot(m, job.mode.id, job.suite.id)[job.c.n] = {
-      rows: rows, answers: answers, parseError: !answers, ms: Date.now() - t0,
+      v: 2, rows: rows, answers: answers, parseError: !answers, ms: Date.now() - t0,
       at: new Date().toISOString(), usage: resp && resp.usage ? resp.usage : null,
       reply: text.length > 6000 ? text.slice(0, 6000) + " …[cut]" : text
     };
@@ -353,7 +355,7 @@
       $("bar").style.width = (100 * done / total) + "%";
       var attempt = 0;
       while (true) {
-        try { await runJob(j); break; }
+        try { await runJob(j); if (attempt) log(""); break; }
         catch (e) {
           var msg = errText(e);
           if (outOfAllowance(msg)) {
@@ -421,8 +423,34 @@
   });
   $("model").addEventListener("input", render);
 
+  // v1.0 sent "same facts as Case N" cases without Case N's facts, and saved
+  // empty replies as wrong answers. Drop those records so they run again.
+  function migrate() {
+    var dropped = 0;
+    Object.keys(db.runs).forEach(function (m) {
+      Object.keys(db.runs[m]).forEach(function (mode) {
+        Object.keys(db.runs[m][mode]).forEach(function (sid) {
+          var d = data[sid], recs = db.runs[m][mode][sid];
+          Object.keys(recs).forEach(function (n) {
+            var rec = recs[n];
+            if (rec.v === 2) return;
+            var c = d && d.cases.filter(function (x) { return x.n === Number(n); })[0];
+            var badRef = c && C.referencedCases(d.cases, c).length > 0;
+            var empty = !String(rec.reply || "").trim();
+            if (badRef || empty) { delete recs[n]; dropped++; }
+          });
+        });
+      });
+    });
+    if (dropped) {
+      save();
+      log("Cleared " + dropped + " saved result" + (dropped === 1 ? "" : "s") +
+        " from v1.0 that were bad tests (missing facts or an empty reply). They'll run again.");
+    }
+  }
+
   refreshWho();
-  loadSuites().then(function () { render(); })
+  loadSuites().then(function () { migrate(); render(); })
     .catch(function (e) { $("prog").textContent = "Couldn't load the suites: " + e.message; });
 })();
 </script>

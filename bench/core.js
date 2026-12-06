@@ -58,6 +58,35 @@
     }
   }
 
+  // Some cases say "Same facts as Case 5, except...". Each case is sent on its
+  // own, so prepend the facts (not the questions) of every case it points to.
+  function referencedCases(cases, c) {
+    var body = c.block.split("\n").slice(1).join("\n");
+    var seen = {}, out = [];
+    var re = /\bCase (\d+)\b/g, m;
+    while ((m = re.exec(body))) {
+      var n = Number(m[1]);
+      if (n === c.n || seen[n]) continue;
+      seen[n] = true;
+      for (var i = 0; i < cases.length; i++) if (cases[i].n === n) out.push(cases[i]);
+    }
+    return out;
+  }
+
+  function factsOnly(block) {
+    var cut = block.search(/^Questions:/m);
+    return (cut >= 0 ? block.slice(0, cut) : block).trim();
+  }
+
+  function withReferences(cases, c) {
+    var refs = referencedCases(cases, c);
+    if (!refs.length) return c.block;
+    var pre = refs.map(function (r) {
+      return "For reference, the facts of " + factsOnly(r.block).replace(/^## /, "") + "\n";
+    }).join("\n");
+    return pre + "\n" + c.block;
+  }
+
   var RULES = [
     "Answer format: reply with ONLY one JSON object, no other text, mapping each question ID in this case to its answer.",
     "- Number questions: a plain number, no commas or currency signs. Percentages as a number, for example 23.75 for 23.75%.",
@@ -182,6 +211,7 @@
 
   var api = {
     SRC: SRC, SUITES: SUITES, urls: urls, parseCases: parseCases, RULES: RULES, SYSTEM: SYSTEM,
+    referencedCases: referencedCases, withReferences: withReferences,
     buildMessages: buildMessages, textOf: textOf, extractAnswers: extractAnswers,
     norm: norm, toNum: toNum, gradeCase: gradeCase, checksByCase: checksByCase
   };
