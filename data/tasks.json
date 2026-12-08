@@ -1,17 +1,17 @@
 {
   "v": 1,
   "note": "Last run of each scheduled task, from the scheduler. Written by the Mission Control auto-fixer; read by Builder's Mission Control. Names and run times only.",
-  "checkedAt": "2026-12-08T12:42:01Z",
+  "checkedAt": "2026-12-08T23:42:10Z",
   "tasks": [
     {
       "name": "Mission Control auto-fixer",
       "cron": "CRON_TZ=America/New_York 41 7,18 * * *",
       "enabled": true,
-      "lastFired": "2026-12-08T12:41:29Z",
+      "lastFired": "2026-12-08T23:41:34Z",
       "lastFinished": null,
       "lastStatus": "PENDING",
       "failure": null,
-      "nextRun": "2026-12-08T23:41:00Z"
+      "nextRun": "2026-12-09T12:41:00Z"
     },
     {
       "name": "Receipts: weekly scoreboard review",
