@@ -1,17 +1,17 @@
 {
   "v": 1,
   "note": "Last run of each scheduled task, from the scheduler. Written by the Mission Control auto-fixer; read by Builder's Mission Control. Names and run times only.",
-  "checkedAt": "2026-12-09T23:41:56Z",
+  "checkedAt": "2026-12-10T12:41:58Z",
   "tasks": [
     {
       "name": "Mission Control auto-fixer",
       "cron": "CRON_TZ=America/New_York 41 7,18 * * *",
       "enabled": true,
-      "lastFired": "2026-12-09T23:41:20Z",
+      "lastFired": "2026-12-10T12:41:28Z",
       "lastFinished": null,
       "lastStatus": "PENDING",
       "failure": null,
-      "nextRun": "2026-12-10T12:41:00Z"
+      "nextRun": "2026-12-10T23:41:00ZZ"
     },
     {
       "name": "Receipts: weekly scoreboard review",
@@ -37,11 +37,11 @@
       "name": "Morning Brief",
       "cron": "CRON_TZ=America/New_York 17 6 * * *",
       "enabled": true,
-      "lastFired": "2026-12-09T11:17:25Z",
-      "lastFinished": "2026-12-09T11:25:10Z",
+      "lastFired": "2026-12-10T11:17:32Z",
+      "lastFinished": "2026-12-10T11:35:21Z",
       "lastStatus": "SUCCEEDED",
       "failure": null,
-      "nextRun": "2026-12-10T11:17:00Z"
+      "nextRun": "2026-12-11T11:17:00ZZ"
     },
     {
       "name": "Skill Lab weekly improver",
@@ -51,7 +51,7 @@
       "lastFinished": null,
       "lastStatus": null,
       "failure": null,
-      "nextRun": "2026-12-14T00:37:00Z"
+      "nextRun": "2026-12-14T00:37:00ZZ"
     },
     {
       "name": "Nemesis Sunday showdown ping",
@@ -61,7 +61,7 @@
       "lastFinished": "2026-12-07T02:05:39Z",
       "lastStatus": "SUCCEEDED",
       "failure": null,
-      "nextRun": "2026-12-14T02:05:00Z"
+      "nextRun": "2026-12-14T02:05:00ZZ"
     },
     {
       "name": "NBA fair lines: publish page",
@@ -81,7 +81,7 @@
       "lastFinished": null,
       "lastStatus": null,
       "failure": null,
-      "nextRun": "2026-12-14T11:55:00Z"
+      "nextRun": "2026-12-14T11:55:00ZZ"
     },
     {
       "name": "CPA & Accounting News Roundup",
@@ -91,7 +91,7 @@
       "lastFinished": null,
       "lastStatus": null,
       "failure": null,
-      "nextRun": "2026-12-14T11:50:00Z"
+      "nextRun": "2026-12-14T11:50:00ZZ"
     },
     {
       "name": "Big 4 Job Tracker",
@@ -101,7 +101,7 @@
       "lastFinished": null,
       "lastStatus": null,
       "failure": null,
-      "nextRun": "2026-12-14T11:52:00Z"
+      "nextRun": "2026-12-14T11:52:00ZZ"
     }
   ]
 }
