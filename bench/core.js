@@ -209,11 +209,76 @@
     return out;
   }
 
+  // Fixed sample: perSuite case numbers spread evenly through the suite.
+  // Same cases every time, for every model, so a sampled run of an expensive
+  // model lines up case by case with a full run of a cheap one.
+  function sampleCases(cases, perSuite) {
+    var n = cases.length;
+    if (!perSuite || perSuite >= n) return cases.map(function (c) { return c.n; });
+    var out = [];
+    for (var i = 0; i < perSuite; i++) {
+      var idx = Math.min(n - 1, Math.floor((i + 0.5) * n / perSuite));
+      if (out.indexOf(cases[idx].n) < 0) out.push(cases[idx].n);
+    }
+    return out;
+  }
+
+  // ---------- OpenRouter ----------
+  var OR_URL = "https://openrouter.ai/api/v1/chat/completions";
+  var OR_MAX_TOKENS = 32000;
+
+  // Request body. A pinned host goes in provider.order with fallbacks off, so
+  // every call in a run hits the same host or fails loudly instead of drifting.
+  function openRouterBody(model, messages, host) {
+    var body = { model: model, messages: messages, max_tokens: OR_MAX_TOKENS, usage: { include: true } };
+    if (host) body.provider = { order: [host], allow_fallbacks: false };
+    return body;
+  }
+
+  // Answer text, finish reason, host that served it, and what it cost.
+  function openRouterReply(resp) {
+    var ch = (resp && resp.choices && resp.choices[0]) || {};
+    var u = (resp && resp.usage) || {};
+    var det = u.completion_tokens_details || u.output_tokens_details || {};
+    var cost = typeof u.cost === "number" ? u.cost : (u.cost != null && isFinite(Number(u.cost)) ? Number(u.cost) : null);
+    return {
+      text: textOf(ch),
+      finish: ch.finish_reason || ch.native_finish_reason || null,
+      host: (resp && resp.provider) || null,
+      cost: cost,
+      tokens: {
+        input: u.prompt_tokens != null ? u.prompt_tokens : (u.input_tokens != null ? u.input_tokens : null),
+        output: u.completion_tokens != null ? u.completion_tokens : (u.output_tokens != null ? u.output_tokens : null),
+        reasoning: det.reasoning_tokens != null ? det.reasoning_tokens : null
+      }
+    };
+  }
+
+  // Spend for a set of saved case records: total, per case, per correct check.
+  function spend(records) {
+    // Only records with a price count toward the ratios, so a mix of priced
+    // and unpriced calls can't understate cost per correct check.
+    var total = 0, priced = 0, cases = 0, passed = 0;
+    records.forEach(function (rec) {
+      cases++;
+      if (typeof rec.cost !== "number") return;
+      total += rec.cost; priced++;
+      (rec.rows || []).forEach(function (r) { if (r.ok) passed++; });
+    });
+    return {
+      total: total, priced: priced, cases: cases, passed: passed,
+      perCase: priced ? total / priced : null,
+      perCorrect: priced && passed ? total / passed : null
+    };
+  }
+
   var api = {
     SRC: SRC, SUITES: SUITES, urls: urls, parseCases: parseCases, RULES: RULES, SYSTEM: SYSTEM,
     referencedCases: referencedCases, withReferences: withReferences,
     buildMessages: buildMessages, textOf: textOf, extractAnswers: extractAnswers,
-    norm: norm, toNum: toNum, gradeCase: gradeCase, checksByCase: checksByCase
+    norm: norm, toNum: toNum, gradeCase: gradeCase, checksByCase: checksByCase,
+    sampleCases: sampleCases, OR_URL: OR_URL, OR_MAX_TOKENS: OR_MAX_TOKENS,
+    openRouterBody: openRouterBody, openRouterReply: openRouterReply, spend: spend
   };
   root.BenchCore = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

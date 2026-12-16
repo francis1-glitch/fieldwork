@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#edecea">
 <meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <title>Bench</title>
 <style>
-  /* Bench: run the tax suites on any model Puter hosts, graded against the answer keys. */
+  /* Bench: run the tax suites on OpenRouter or Puter, graded against the answer keys. */
   :root{
     --bg:#edecea; --surface:#fcfcfb; --surface-2:#e5e4e1; --line:#dad9d4;
     --ink:#19191b; --muted:#7a7a74; --accent:#19191b; --accent-ink:#fcfcfb;
@@ -38,15 +39,21 @@
     box-shadow:0 1px 2px rgba(0,0,0,.04)}
   .card h2{font-size:.66rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 12px}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .row + .row{margin-top:12px}
+  .row + .row,.chips + .row,.row + .chips,.sublabel{margin-top:12px}
+  .sublabel{font-size:.8rem;font-weight:600;margin-bottom:6px}
+  #presets-box .sublabel{margin-top:0}
+  #or-box,#puter-box,#presets-box + .row,.note + .row{margin-top:14px}
   label.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:200px;font-size:.8rem;font-weight:600}
-  input[type=text]{font:inherit;font-family:var(--mono);font-size:.9rem;padding:11px 12px;border:1px solid var(--line);
-    border-radius:12px;background:var(--bg);color:var(--ink);outline:none;width:100%}
-  input[type=text]:focus{border-color:var(--ink)}
+  label.field.narrow{flex:0 1 150px;min-width:130px}
+  input[type=text],input[type=password],input[type=number]{font:inherit;font-family:var(--mono);font-size:.9rem;padding:11px 12px;
+    border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);outline:none;width:100%}
+  input[type=text]:focus,input[type=password]:focus,input[type=number]:focus{border-color:var(--ink)}
   .chips{display:flex;gap:8px;flex-wrap:wrap}
   .chip{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--line);border-radius:999px;
-    font-size:.82rem;cursor:pointer;background:var(--bg);min-height:40px;user-select:none}
+    font-size:.82rem;cursor:pointer;background:var(--bg);min-height:40px;user-select:none;font-weight:500}
   .chip input{accent-color:var(--ink);width:16px;height:16px;margin:0}
+  button.chip{font:inherit;font-size:.82rem;font-weight:500;color:var(--ink)}
+  button.chip .h{color:var(--muted);font-family:var(--mono);font-size:.72rem}
   button{font:inherit;font-weight:600;font-size:.84rem;border-radius:12px;padding:11px 15px;border:1px solid var(--line);
     background:var(--surface);color:var(--ink);cursor:pointer;min-height:44px}
   button.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;letter-spacing:.02em}
@@ -54,13 +61,16 @@
   button:focus-visible,.chip:focus-within{outline:2px solid var(--ink);outline-offset:2px}
   .status{font-size:.85rem;color:var(--muted)}
   .status b{color:var(--ink);font-weight:600}
+  .status.ok b{color:var(--pass)}
+  .status.bad{color:var(--miss)}
   .bar{height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin-top:12px}
   .bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
   table{width:100%;border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums}
   th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}
   th{font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
   td.num,th.num{text-align:right}
-  tr.total td{font-weight:700;border-bottom:none}
+  tr.total td{font-weight:700}
+  tr.cost td{border-bottom:none}
   .big{font-family:var(--display);font-size:1.6rem;font-weight:600;line-height:1}
   .misses{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto}
   .miss{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.8rem;background:var(--bg)}
@@ -71,6 +81,8 @@
   .note{font-size:.8rem;color:var(--muted);margin:10px 0 0}
   .log{font-family:var(--mono);font-size:.74rem;color:var(--muted);white-space:pre-wrap;margin:10px 0 0;min-height:1em}
   .log.err{color:var(--miss)}
+  .runkey{font-family:var(--mono);font-size:.76rem;color:var(--muted);margin:0 0 10px;word-break:break-all}
+  [hidden]{display:none !important}
   footer{text-align:center;font-size:.7rem;color:var(--muted);letter-spacing:.08em;padding-top:6px}
 </style>
 </head>
@@ -79,34 +91,78 @@
   <header>
     <p class="eyebrow">Fieldwork · Benchmark</p>
     <h1>Bench</h1>
-    <p class="sub">Runs the four tax suites (82 cases, 240 checks) on any model Puter hosts, with and without the playbook, and grades every answer against the computed key. Uses your free Puter allowance and picks up where it stopped.</p>
+    <p class="sub">Runs the four tax suites (82 cases, 240 checks) with and without the playbook and grades every answer against the computed key. Calls go through OpenRouter, pinned to one host and priced per call, or through your free Puter allowance. Progress saves as it goes.</p>
   </header>
 
-  <section class="card" aria-labelledby="h-acct">
-    <h2 id="h-acct">Puter account</h2>
-    <div class="row">
-      <span class="status" id="who">Checking sign-in…</span>
-      <button id="signin" type="button">Sign in to Puter</button>
+  <section class="card" aria-labelledby="h-conn">
+    <h2 id="h-conn">Connection</h2>
+    <div class="chips" role="radiogroup" aria-label="Where calls run">
+      <label class="chip"><input type="radio" name="backend" value="openrouter" id="b-or"> OpenRouter · pay per call</label>
+      <label class="chip"><input type="radio" name="backend" value="puter" id="b-puter"> Puter · free allowance</label>
     </div>
-    <p class="note">Calls run on your Puter account's free monthly allowance. If it runs out mid-run, your progress is saved here. Resume next month, or after topping up.</p>
+
+    <div id="or-box">
+      <div class="row">
+        <label class="field">OpenRouter API key
+          <input type="password" id="orkey" autocomplete="off" spellcheck="false" placeholder="sk-or-…">
+        </label>
+      </div>
+      <div class="row">
+        <button id="orsave" type="button">Save key</button>
+        <button id="orforget" type="button">Forget key</button>
+        <span class="status" id="orstat" aria-live="polite"></span>
+      </div>
+      <p class="note">The key stays in this browser and never goes into a download. Give it a credit limit in OpenRouter (Keys, then edit the key) so a run can't spend more than you meant to.</p>
+    </div>
+
+    <div id="puter-box" hidden>
+      <div class="row">
+        <span class="status" id="who">Checking sign-in…</span>
+        <button id="signin" type="button">Sign in to Puter</button>
+      </div>
+      <p class="note">Calls run on your Puter account's free monthly allowance. If it runs out mid-run, your progress is saved here. Resume next month, or after topping up.</p>
+    </div>
   </section>
 
   <section class="card" aria-labelledby="h-setup">
     <h2 id="h-setup">Setup</h2>
+    <div id="presets-box">
+      <p class="sublabel">Quick pick</p>
+      <div class="chips" id="presets"></div>
+    </div>
     <div class="row">
       <label class="field">Model ID
         <input type="text" id="model" value="amazon/ergo-1.0" autocomplete="off" spellcheck="false">
       </label>
+      <label class="field narrow" id="host-field">Pin host
+        <input type="text" id="host" value="amazon-bedrock" autocomplete="off" spellcheck="false" placeholder="any host">
+      </label>
     </div>
-    <div class="row">
-      <div class="chips" role="group" aria-label="Modes">
-        <label class="chip"><input type="checkbox" id="m-bare" checked> Without playbook</label>
-        <label class="chip"><input type="checkbox" id="m-book" checked> With playbook</label>
-      </div>
+    <p class="note" id="host-note">The host is OpenRouter's provider slug. Every call goes to that host or fails, so a run never mixes hosts. Leave it blank to let OpenRouter choose.</p>
+
+    <p class="sublabel">Modes</p>
+    <div class="chips" role="group" aria-label="Modes">
+      <label class="chip"><input type="checkbox" id="m-bare" checked> Without playbook</label>
+      <label class="chip"><input type="checkbox" id="m-book" checked> With playbook</label>
     </div>
-    <div class="row">
-      <div class="chips" role="group" aria-label="Suites" id="suites"></div>
+
+    <p class="sublabel">Suites</p>
+    <div class="chips" role="group" aria-label="Suites" id="suites"></div>
+
+    <p class="sublabel">Cases</p>
+    <div class="chips" role="radiogroup" aria-label="Cases">
+      <label class="chip"><input type="radio" name="sample" value="0" id="c-all" checked> Every case</label>
+      <label class="chip"><input type="radio" name="sample" value="6" id="c-sample"> Fixed sample · 6 per suite</label>
     </div>
+    <p class="note">The sample is the same 24 cases for every model, spread through each suite. Scores below follow this choice, so a sampled run of one model compares case for case with a full run of another.</p>
+
+    <div class="row" id="cap-row">
+      <label class="field narrow">Stop at ($ this run)
+        <input type="number" id="cap" value="10" min="0" step="1" inputmode="decimal">
+      </label>
+      <span class="status" id="est"></span>
+    </div>
+
     <div class="row">
       <button id="smoke" type="button">Test one case</button>
       <button id="run" type="button" class="primary">Run all</button>
@@ -118,15 +174,16 @@
   </section>
 
   <section class="card" aria-labelledby="h-score">
-    <h2 id="h-score">Scores for this model</h2>
+    <h2 id="h-score">Scores</h2>
+    <p class="runkey" id="runkey"></p>
     <table>
       <thead><tr><th>Suite</th><th class="num">Without playbook</th><th class="num">With playbook</th></tr></thead>
       <tbody id="score"></tbody>
     </table>
-    <p class="note">Checks passed out of checks graded so far. The case count shows how much of each suite has run.</p>
+    <p class="note" id="score-note">Checks passed out of checks graded so far. The case count shows how much of each suite has run.</p>
     <div class="row" style="margin-top:14px">
       <button id="dl" type="button">Download results</button>
-      <button id="clear" type="button">Clear this model's results</button>
+      <button id="clear" type="button">Clear these results</button>
     </div>
   </section>
 
@@ -135,7 +192,7 @@
     <div class="misses" id="misses"><p class="note">None yet.</p></div>
   </section>
 
-  <footer>Bench v1.1 · suites from the public skills repo</footer>
+  <footer>Bench v1.2 · suites from the public skills repo</footer>
 </div>
 
 <script src="https://js.puter.com/v2/"></script>
@@ -144,10 +201,14 @@
 (function () {
   "use strict";
   var C = window.BenchCore;
-  var STORE = "bench.v1";
+  var STORE = "bench.v1", SETTINGS = "bench.settings", KEY = "bench.or";
   var MODES = [
     { id: "bare", label: "Without playbook", el: "m-bare" },
     { id: "book", label: "With playbook", el: "m-book" }
+  ];
+  var PRESETS = [
+    { label: "Amazon Ergo", model: "amazon/ergo-1.0", host: "amazon-bedrock", hostLabel: "Bedrock" },
+    { label: "GPT-6.3 Astra", model: "openai/gpt-6.3-astra", host: "openai", hostLabel: "OpenAI" }
   ];
   var CALL_TIMEOUT_MS = 10 * 60 * 1000;
   var $ = function (id) { return document.getElementById(id); };
@@ -155,36 +216,103 @@
   var stopping = false, running = false;
 
   // ---------- storage ----------
-  function load() {
-    try { return JSON.parse(localStorage.getItem(STORE)) || { runs: {} }; } catch (e) { return { runs: {} }; }
-  }
-  var db = load();
+  function readJSON(k, dflt) { try { return JSON.parse(localStorage.getItem(k)) || dflt; } catch (e) { return dflt; } }
+  var db = readJSON(STORE, { runs: {} });
+  if (!db.runs) db.runs = {};
   function save() {
     try { localStorage.setItem(STORE, JSON.stringify(db)); }
     catch (e) { log("Couldn't save progress in this browser: " + e.message, true); }
   }
-  function slot(model, mode, suite) {
-    var r = db.runs;
-    r[model] = r[model] || {};
-    r[model][mode] = r[model][mode] || {};
-    r[model][mode][suite] = r[model][mode][suite] || {};
-    return r[model][mode][suite];
-  }
+  function getKey() { try { return localStorage.getItem(KEY) || ""; } catch (e) { return ""; } }
+  function setKey(k) { try { if (k) localStorage.setItem(KEY, k); else localStorage.removeItem(KEY); } catch (e) {} }
+
+  function backend() { return $("b-puter").checked ? "puter" : "openrouter"; }
   function model() { return $("model").value.trim(); }
+  function host() { return backend() === "openrouter" ? $("host").value.trim() : ""; }
+  function sampleSize() { return $("c-sample").checked ? 6 : 0; }
+  function cap() { var v = Number($("cap").value); return isFinite(v) && v > 0 ? v : 0; }
+
+  // Results are kept apart by where they ran. Puter runs keep the bare model
+  // ID (as in v1.1); OpenRouter runs add the pinned host.
+  function runKey() {
+    var m = model();
+    if (backend() === "puter") return m;
+    return m + " via OpenRouter · " + (host() || "any host");
+  }
+  // Read-only lookup: doesn't create empty entries while a model ID is being typed.
+  function peek(key, mode, suite) {
+    return (((db.runs[key] || {})[mode] || {})[suite]) || {};
+  }
+  function slot(key, mode, suite) {
+    var r = db.runs;
+    r[key] = r[key] || {};
+    r[key][mode] = r[key][mode] || {};
+    r[key][mode][suite] = r[key][mode][suite] || {};
+    return r[key][mode][suite];
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(SETTINGS, JSON.stringify({
+        backend: backend(), model: model(), host: $("host").value.trim(), sample: sampleSize(), cap: $("cap").value
+      }));
+    } catch (e) {}
+  }
+  function loadSettings() {
+    var s = readJSON(SETTINGS, null);
+    if (!s) { $("b-or").checked = true; return; }
+    $(s.backend === "puter" ? "b-puter" : "b-or").checked = true;
+    if (s.model) $("model").value = s.model;
+    if (typeof s.host === "string") $("host").value = s.host;
+    $(s.sample ? "c-sample" : "c-all").checked = true;
+    if (s.cap !== undefined && s.cap !== null) $("cap").value = s.cap;
+  }
 
   // ---------- ui helpers ----------
   function log(msg, isErr) { var el = $("log"); el.textContent = msg || ""; el.className = "log" + (isErr ? " err" : ""); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function money(x) {
+    if (x == null || !isFinite(x)) return "–";
+    if (x === 0) return "$0";
+    if (x < 0.01) return "$" + x.toFixed(4);
+    if (x < 1) return "$" + x.toFixed(3);
+    return "$" + x.toFixed(2);
+  }
   function chosenSuites() {
     return C.SUITES.filter(function (s) { var b = $("s-" + s.id); return b && b.checked; });
   }
   function chosenModes() { return MODES.filter(function (m) { return $(m.el).checked; }); }
+  // Case numbers in play for a suite under the current Cases choice.
+  function selected(sid) {
+    var d = data[sid]; if (!d) return {};
+    var set = {};
+    C.sampleCases(d.cases, sampleSize()).forEach(function (n) { set[n] = true; });
+    return set;
+  }
+
+  function syncBackendUI() {
+    var or = backend() === "openrouter";
+    $("or-box").hidden = !or; $("puter-box").hidden = or;
+    $("presets-box").hidden = !or; $("host-field").hidden = !or; $("host-note").hidden = !or; $("cap-row").hidden = !or;
+    if (!or) refreshWho();
+  }
 
   // ---------- suites ----------
   function buildSuiteChips() {
     $("suites").innerHTML = C.SUITES.map(function (s) {
       return '<label class="chip"><input type="checkbox" id="s-' + s.id + '" checked> ' + esc(s.label) + "</label>";
     }).join("");
+  }
+  function buildPresets() {
+    $("presets").innerHTML = PRESETS.map(function (p, i) {
+      return '<button type="button" class="chip" data-p="' + i + '">' + esc(p.label) + ' <span class="h">' + esc(p.hostLabel) + "</span></button>";
+    }).join("");
+    $("presets").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-p]"); if (!b || running) return;
+      var p = PRESETS[Number(b.getAttribute("data-p"))];
+      $("model").value = p.model; $("host").value = p.host;
+      saveSettings(); render();
+    });
   }
   function fetchText(u) {
     return fetch(u, { cache: "no-store" }).then(function (r) {
@@ -204,23 +332,31 @@
   }
 
   // ---------- render ----------
-  function cell(model, mode, s) {
-    var done = (((db.runs[model] || {})[mode] || {})[s.id]) || {};
-    var passed = 0, graded = 0, cases = 0;
-    Object.keys(done).forEach(function (n) {
-      cases++;
-      (done[n].rows || []).forEach(function (r) { graded++; if (r.ok) passed++; });
-    });
-    var totalCases = data[s.id] ? data[s.id].cases.length : 0;
-    return { passed: passed, graded: graded, cases: cases, totalCases: totalCases };
+  function records(key, mode, sid) {
+    var done = (((db.runs[key] || {})[mode] || {})[sid]) || {};
+    var sel = selected(sid);
+    return Object.keys(done).filter(function (n) { return sel[n]; })
+      .sort(function (a, b) { return a - b; })
+      .map(function (n) { return Object.assign({ _n: n }, done[n]); });
+  }
+  function cell(key, mode, s) {
+    var recs = records(key, mode, s.id);
+    var passed = 0, graded = 0;
+    recs.forEach(function (rec) { (rec.rows || []).forEach(function (r) { graded++; if (r.ok) passed++; }); });
+    var totalCases = Object.keys(selected(s.id)).length;
+    var sp = C.spend(recs);
+    return { passed: passed, graded: graded, cases: recs.length, totalCases: totalCases,
+      cost: sp.priced ? Number(sp.total.toFixed(6)) : null };
   }
   function render() {
-    var m = model();
-    var tot = { bare: { p: 0, g: 0 }, book: { p: 0, g: 0 } };
+    var key = runKey();
+    $("runkey").textContent = key || "No model";
+    var tot = { bare: { p: 0, g: 0, recs: [] }, book: { p: 0, g: 0, recs: [] } };
     var rows = C.SUITES.map(function (s) {
       var tds = MODES.map(function (md) {
-        var c = cell(m, md.id, s);
+        var c = cell(key, md.id, s);
         tot[md.id].p += c.passed; tot[md.id].g += c.graded;
+        tot[md.id].recs = tot[md.id].recs.concat(records(key, md.id, s.id));
         if (!c.cases) return '<td class="num">–</td>';
         return '<td class="num"><b>' + c.passed + "/" + c.graded + "</b><br><span class=\"status\">" +
           c.cases + " of " + c.totalCases + " cases</span></td>";
@@ -233,21 +369,33 @@
       return '<td class="num"><span class="big">' + (100 * t.p / t.g).toFixed(1) + '%</span><br><span class="status">' +
         t.p + "/" + t.g + " checks</span></td>";
     }).join("") + "</tr>");
+    var priced = MODES.some(function (md) { return C.spend(tot[md.id].recs).priced > 0; });
+    if (priced) {
+      rows.push('<tr class="cost"><td>Cost</td>' + MODES.map(function (md) {
+        var sp = C.spend(tot[md.id].recs);
+        if (!sp.priced) return '<td class="num">–</td>';
+        return '<td class="num"><span class="big">' + money(sp.total) + '</span><br><span class="status">' +
+          money(sp.perCase) + " per case<br>" + money(sp.perCorrect) + " per correct check</span></td>";
+      }).join("") + "</tr>");
+    }
     $("score").innerHTML = rows.join("");
-    renderMisses(m);
+    $("score-note").textContent = (sampleSize() ? "Showing the fixed 24-case sample. " : "Showing every case. ") +
+      "Checks passed out of checks graded so far" + (priced ? "; cost is what OpenRouter billed for those calls." : ".");
+    renderMisses(key);
     renderProgress();
+    renderEstimate();
   }
-  function renderMisses(m) {
+  function renderMisses(key) {
     var out = [];
     MODES.forEach(function (md) {
       C.SUITES.forEach(function (s) {
-        var done = (((db.runs[m] || {})[md.id] || {})[s.id]) || {};
-        Object.keys(done).sort(function (a, b) { return a - b; }).forEach(function (n) {
-          var rec = done[n];
+        records(key, md.id, s.id).forEach(function (rec) {
+          var flag = rec.truncated ? " · hit the " + C.OR_MAX_TOKENS.toLocaleString() + "-token cap before answering" :
+            (rec.parseError ? " · reply had no readable JSON" : "");
           (rec.rows || []).forEach(function (r) {
             if (r.ok) return;
-            out.push('<div class="miss"><div class="k">' + esc(s.label) + " · case " + n + " · " + esc(r.id) + " · " + esc(md.label) +
-              (rec.parseError ? " · reply had no readable JSON" : "") + '</div><div class="q">' + esc(r.check) +
+            out.push('<div class="miss"><div class="k">' + esc(s.label) + " · case " + rec._n + " · " + esc(r.id) + " · " + esc(md.label) +
+              esc(flag) + '</div><div class="q">' + esc(r.check) +
               '</div><div class="v">expected ' + esc(r.expected) + " · got <b>" + esc(r.got === null ? "nothing" : r.got) + "</b></div></div>");
           });
         });
@@ -256,13 +404,14 @@
     $("misses").innerHTML = out.length ? out.join("") : '<p class="note">None yet.</p>';
   }
   function plan() {
-    var m = model(), jobs = [];
+    var key = runKey(), jobs = [];
     chosenSuites().forEach(function (s) {
       var d = data[s.id]; if (!d) return;
+      var sel = selected(s.id);
       d.cases.forEach(function (c) {
+        if (!sel[c.n]) return;
         chosenModes().forEach(function (md) {
-          var done = slot(m, md.id, s.id)[c.n];
-          if (!done) jobs.push({ suite: s, c: c, mode: md });
+          if (!peek(key, md.id, s.id)[c.n]) jobs.push({ suite: s, c: c, mode: md });
         });
       });
     });
@@ -270,17 +419,29 @@
   }
   function renderProgress() {
     if (running) return;
-    var m = model(), total = 0, done = 0;
+    var key = runKey(), total = 0, done = 0;
     chosenSuites().forEach(function (s) {
       var d = data[s.id]; if (!d) return;
+      var sel = selected(s.id), n = Object.keys(sel).length;
       chosenModes().forEach(function (md) {
-        total += d.cases.length;
-        done += Object.keys(slot(m, md.id, s.id)).length;
+        total += n;
+        done += Object.keys(peek(key, md.id, s.id)).filter(function (k) { return sel[k]; }).length;
       });
     });
     $("bar").style.width = total ? (100 * done / total) + "%" : "0";
-    $("prog").innerHTML = total ? "<b>" + done + " of " + total + "</b> calls done for " + esc(m || "no model") +
+    $("prog").innerHTML = total ? "<b>" + done + " of " + total + "</b> calls done for this run" +
       (done === total && total ? ". Finished." : ".") : "Pick at least one suite and one mode.";
+  }
+  // Rough cost of what's left, from this run's own average once it has one.
+  function renderEstimate() {
+    if (backend() !== "openrouter") { $("est").textContent = ""; return; }
+    var key = runKey(), all = [];
+    MODES.forEach(function (md) { C.SUITES.forEach(function (s) { all = all.concat(records(key, md.id, s.id)); }); });
+    var sp = C.spend(all), left = plan().length;
+    if (!left) { $("est").textContent = ""; return; }
+    $("est").innerHTML = sp.priced
+      ? left + " calls left, about <b>" + money(sp.perCase * left) + "</b> at this run's average so far."
+      : left + " calls left. Run one case first to see what a call costs.";
   }
 
   // ---------- puter ----------
@@ -316,49 +477,139 @@
     return /insufficient|funds|allowance|quota|credit|limit|402|payment|usage/i.test(msg);
   }
 
+  // ---------- openrouter ----------
+  // fatal: stop the run without retrying (bad key, no credit, host not available).
+  function orError(status, body) {
+    var em = body && body.error ? (body.error.message || body.error.code || "") : "";
+    var code = Number((body && body.error && body.error.code) || status);
+    var e;
+    if (code === 401) e = new Error("OpenRouter rejected the key. Check it in Connection.");
+    else if (code === 402) e = new Error("OpenRouter is out of credit for this key (balance or the key's limit)." + (em ? " (" + em + ")" : ""));
+    else if (code === 403) e = new Error("OpenRouter refused the request: " + (em || "forbidden") + ".");
+    else if (code === 404) e = new Error("No host matched: " + (em || "not found") + ". Check the model ID and the pinned host.");
+    else if (code === 400) e = new Error("OpenRouter couldn't take the request: " + (em || "bad request") + ".");
+    else e = new Error("OpenRouter " + (code || "error") + (em ? ": " + em : ""));
+    e.fatal = [400, 401, 402, 403, 404].indexOf(code) >= 0;
+    return e;
+  }
+  async function orCall(msgs) {
+    var key = getKey();
+    if (!key) { var e0 = new Error("Add your OpenRouter key in Connection first."); e0.fatal = true; throw e0; }
+    var ctl = new AbortController();
+    var t = setTimeout(function () { ctl.abort(); }, CALL_TIMEOUT_MS);
+    var res;
+    try {
+      res = await fetch(C.OR_URL, {
+        method: "POST", signal: ctl.signal, referrerPolicy: "no-referrer",
+        headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
+        body: JSON.stringify(C.openRouterBody(model(), msgs, host()))
+      });
+    } catch (err) {
+      clearTimeout(t);
+      throw new Error(err && err.name === "AbortError" ? "No reply after " + Math.round(CALL_TIMEOUT_MS / 60000) + " minutes" : "Network error: " + errText(err));
+    }
+    clearTimeout(t);
+    var body = null;
+    try { body = await res.json(); } catch (err) { /* non-JSON body */ }
+    if (!res.ok) throw orError(res.status, body);
+    if (!body) throw new Error("OpenRouter sent an unreadable reply");
+    if (body.error) throw orError(0, body);
+    return body;
+  }
+  async function checkKey() {
+    var key = getKey();
+    if (!key) { $("orstat").className = "status"; $("orstat").textContent = "No key saved."; return; }
+    $("orstat").className = "status"; $("orstat").textContent = "Checking key…";
+    try {
+      var r = await fetch("https://openrouter.ai/api/v1/key", { headers: { "Authorization": "Bearer " + key }, referrerPolicy: "no-referrer" });
+      var b = await r.json().catch(function () { return null; });
+      if (r.status === 401) { $("orstat").className = "status bad"; $("orstat").textContent = "OpenRouter doesn't recognize this key."; return; }
+      if (!r.ok || !b || !b.data) throw new Error(String(r.status));
+      var d = b.data, bits = ["<b>Key works.</b>"];
+      if (typeof d.usage === "number") bits.push(money(d.usage) + " used so far.");
+      if (d.limit == null) bits.push("No credit limit set on it.");
+      else bits.push(money(d.limit_remaining != null ? d.limit_remaining : d.limit - (d.usage || 0)) + " left of its " + money(d.limit) + " limit.");
+      $("orstat").className = "status ok"; $("orstat").innerHTML = bits.join(" ");
+    } catch (e) {
+      $("orstat").className = "status"; $("orstat").textContent = "Key saved. Couldn't check it just now; Test one case will tell you if it works.";
+    }
+  }
+
+  // ---------- run ----------
   async function runJob(job) {
-    var m = model();
+    var key = runKey(), via = backend();
     var d = data[job.suite.id];
     var msgs = C.buildMessages(d.intro, C.withReferences(d.cases, job.c), job.mode.id === "book" ? d.playbook : null);
-    var t0 = Date.now();
-    var resp = await withTimeout(puter.ai.chat(msgs, { model: m }), CALL_TIMEOUT_MS);
-    var text = C.textOf(resp);
-    // An empty reply is a failed call (it happened right as an allowance ran out), not a wrong answer.
-    if (!text.trim()) throw new Error("Empty reply from the model");
+    var t0 = Date.now(), text, extra = {};
+    if (via === "openrouter") {
+      var body = await orCall(msgs);
+      var r = C.openRouterReply(body);
+      text = r.text;
+      extra = { backend: "openrouter", host: r.host, hostPinned: host() || null, cost: r.cost, tokens: r.tokens, finish: r.finish };
+      // Out of tokens before writing an answer: that's the model's miss at this
+      // budget, not a failed call, so it's graded (all wrong) and flagged.
+      if (!text.trim() && r.finish === "length") extra.truncated = true;
+      else if (!text.trim()) throw new Error("Empty reply from the model");
+    } else {
+      var resp = await withTimeout(puter.ai.chat(msgs, { model: model() }), CALL_TIMEOUT_MS);
+      text = C.textOf(resp);
+      // An empty reply is a failed call (it happened right as an allowance ran out), not a wrong answer.
+      if (!text.trim()) throw new Error("Empty reply from the model");
+      extra = { backend: "puter", usage: resp && resp.usage ? resp.usage : null };
+    }
     var answers = C.extractAnswers(text);
     var checks = d.byCase[job.c.n] || [];
     var rows = C.gradeCase(checks, answers);
-    slot(m, job.mode.id, job.suite.id)[job.c.n] = {
-      v: 2, rows: rows, answers: answers, parseError: !answers, ms: Date.now() - t0,
-      at: new Date().toISOString(), usage: resp && resp.usage ? resp.usage : null,
+    var rec = {
+      v: 3, rows: rows, answers: answers, parseError: !answers, ms: Date.now() - t0, at: new Date().toISOString(),
       reply: text.length > 6000 ? text.slice(0, 6000) + " …[cut]" : text
     };
+    Object.keys(extra).forEach(function (k) { rec[k] = extra[k]; });
+    slot(key, job.mode.id, job.suite.id)[job.c.n] = rec;
     save();
+    return rec;
+  }
+
+  function lockSetup(on) {
+    ["model", "host", "b-or", "b-puter", "c-all", "c-sample", "m-bare", "m-book"].forEach(function (id) { $(id).disabled = on; });
+    document.querySelectorAll("#suites input, #presets button").forEach(function (el) { el.disabled = on; });
   }
 
   async function run(jobs, label) {
     if (!model()) { log("Enter a model ID first.", true); return; }
-    if (!signedIn()) {
+    var via = backend();
+    if (via === "puter" && !signedIn()) {
       try { await puter.auth.signIn(); } catch (e) { log("Sign in to Puter first.", true); return; }
       refreshWho();
     }
+    if (via === "openrouter" && !getKey()) { log("Add your OpenRouter key in Connection first.", true); return; }
     if (!jobs.length) { log("Nothing left to run for this selection."); render(); return; }
     running = true; stopping = false;
-    $("run").disabled = $("smoke").disabled = true; $("stop").disabled = false;
-    var done = 0, total = jobs.length, started = Date.now();
+    $("run").disabled = $("smoke").disabled = true; $("stop").disabled = false; lockSetup(true);
+    var key = runKey(), limit = via === "openrouter" ? cap() : 0;
+    var done = 0, total = jobs.length, started = Date.now(), spent = 0;
     log("");
     for (var i = 0; i < jobs.length; i++) {
       if (stopping) break;
+      if (limit && spent >= limit) {
+        log("Stopped at your $" + limit + " cap: " + money(spent) + " spent this run. Progress is saved; raise the cap and press Run all to continue.", true);
+        break;
+      }
       var j = jobs[i];
       $("prog").innerHTML = "<b>" + label + ":</b> " + esc(j.suite.label) + ", case " + j.c.n + ", " + esc(j.mode.label).toLowerCase() +
-        " (" + (done + 1) + " of " + total + ")";
+        " (" + (done + 1) + " of " + total + ")" + (via === "openrouter" ? " · " + money(spent) + " spent" : "");
       $("bar").style.width = (100 * done / total) + "%";
       var attempt = 0;
       while (true) {
-        try { await runJob(j); if (attempt) log(""); break; }
-        catch (e) {
+        try {
+          var rec = await runJob(j);
+          if (typeof rec.cost === "number") spent += rec.cost;
+          if (attempt) log("");
+          break;
+        } catch (e) {
           var msg = errText(e);
-          if (outOfAllowance(msg)) {
+          if (e && e.fatal) { log("Stopped: " + msg + " Progress is saved.", true); stopping = true; break; }
+          if (via === "puter" && outOfAllowance(msg)) {
             log("Stopped: Puter says " + msg + ". Your progress is saved. This is most likely the free allowance running out.", true);
             stopping = true; break;
           }
@@ -367,42 +618,71 @@
           stopping = true; break;
         }
       }
-      if (!stopping || slot(model(), j.mode.id, j.suite.id)[j.c.n]) done++;
+      if (peek(key, j.mode.id, j.suite.id)[j.c.n]) done++;
       running = false; render(); running = true;
     }
     running = false;
-    $("run").disabled = $("smoke").disabled = false; $("stop").disabled = true;
+    $("run").disabled = $("smoke").disabled = false; $("stop").disabled = true; lockSetup(false);
     var mins = ((Date.now() - started) / 60000).toFixed(1);
-    if (!$("log").classList.contains("err")) log("Done: " + done + " call" + (done === 1 ? "" : "s") + " in " + mins + " min.");
+    if (!$("log").classList.contains("err")) {
+      log("Done: " + done + " call" + (done === 1 ? "" : "s") + " in " + mins + " min" + (via === "openrouter" ? ", " + money(spent) + " spent." : "."));
+    }
     render();
+    if (via === "openrouter") checkKey();
   }
 
   // ---------- results file ----------
   function download() {
-    var m = model();
-    var summary = {};
+    var key = runKey();
+    var summary = {}, cost = {};
     MODES.forEach(function (md) {
       summary[md.id] = {};
-      C.SUITES.forEach(function (s) { summary[md.id][s.id] = cell(m, md.id, s); });
+      var recs = [];
+      C.SUITES.forEach(function (s) { summary[md.id][s.id] = cell(key, md.id, s); recs = recs.concat(records(key, md.id, s.id)); });
+      var sp = C.spend(recs);
+      cost[md.id] = sp.priced ? { total: sp.total, perCase: sp.perCase, perCorrectCheck: sp.perCorrect, pricedCalls: sp.priced } : null;
     });
+    var via = backend();
     var out = {
-      model: m, exported: new Date().toISOString(), source: C.SRC, provider: "Puter.js",
+      model: model(), runKey: key, exported: new Date().toISOString(), source: C.SRC,
+      provider: via === "openrouter" ? "OpenRouter" : "Puter.js",
+      request: via === "openrouter"
+        ? { endpoint: C.OR_URL, max_tokens: C.OR_MAX_TOKENS, hostPinned: host() || null, allow_fallbacks: host() ? false : true,
+            reasoning: "provider default", temperature: "provider default" }
+        : { api: "puter.ai.chat", options: { model: model() } },
       prompt: { system: C.SYSTEM, rules: C.RULES, playbookMode: "skill file appended to the system prompt" },
-      summary: summary, runs: db.runs[m] || {}
+      cases: sampleSize() ? { mode: "fixed sample", perSuite: sampleSize(),
+        picked: C.SUITES.reduce(function (o, s) { o[s.id] = Object.keys(selected(s.id)).map(Number); return o; }, {}) } : { mode: "every case" },
+      summary: summary, cost: cost,
+      runs: JSON.parse(JSON.stringify(db.runs[key] || {}, function (k, v) { return k === "_n" ? undefined : v; }))
     };
     var blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "bench-" + m.replace(/[^a-z0-9.-]+/gi, "_") + "-" + new Date().toISOString().slice(0, 10) + ".json";
+    a.download = "bench-" + key.replace(/[^a-z0-9.-]+/gi, "_") + "-" + new Date().toISOString().slice(0, 10) + ".json";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   }
 
   // ---------- wire up ----------
   buildSuiteChips();
+  buildPresets();
+  loadSettings();
+  syncBackendUI();
+  if (getKey()) { $("orkey").value = getKey(); checkKey(); }
+  else $("orstat").textContent = "No key saved.";
+
   $("signin").addEventListener("click", function () {
     Promise.resolve().then(function () { return puter.auth.signIn(); })
       .then(refreshWho).catch(function (e) { log("Sign-in didn't finish: " + errText(e), true); });
+  });
+  $("orsave").addEventListener("click", function () {
+    var k = $("orkey").value.trim();
+    if (!k) { $("orstat").className = "status bad"; $("orstat").textContent = "Paste a key first."; return; }
+    setKey(k); checkKey(); render();
+  });
+  $("orforget").addEventListener("click", function () {
+    setKey(""); $("orkey").value = ""; $("orstat").className = "status"; $("orstat").textContent = "Key removed from this browser.";
   });
   $("run").addEventListener("click", function () { run(plan(), "Running"); });
   $("smoke").addEventListener("click", function () {
@@ -413,15 +693,21 @@
   $("stop").addEventListener("click", function () { stopping = true; log("Stopping after the current call…"); });
   $("dl").addEventListener("click", download);
   $("clear").addEventListener("click", function () {
-    var m = model();
-    if (!db.runs[m]) { log("Nothing saved for " + m + "."); return; }
-    if (!window.confirm("Delete every saved result for " + m + "?")) return;
-    delete db.runs[m]; save(); render(); log("Cleared " + m + ".");
+    var key = runKey();
+    if (!db.runs[key]) { log("Nothing saved for " + key + "."); return; }
+    if (!window.confirm("Delete every saved result for " + key + "? This covers every case, not just the ones shown.")) return;
+    delete db.runs[key]; save(); render(); log("Cleared " + key + ".");
   });
-  document.querySelectorAll("input").forEach(function (el) {
-    el.addEventListener("change", render);
+  document.querySelectorAll('input[name="backend"]').forEach(function (el) {
+    el.addEventListener("change", function () { syncBackendUI(); saveSettings(); render(); });
   });
-  $("model").addEventListener("input", render);
+  document.querySelectorAll("#suites input, #m-bare, #m-book, #c-all, #c-sample").forEach(function (el) {
+    el.addEventListener("change", function () { saveSettings(); render(); });
+  });
+  ["model", "host"].forEach(function (id) {
+    $(id).addEventListener("input", function () { saveSettings(); render(); });
+  });
+  $("cap").addEventListener("input", saveSettings);
 
   // v1.0 sent "same facts as Case N" cases without Case N's facts, and saved
   // empty replies as wrong answers. Drop those records so they run again.
@@ -433,7 +719,7 @@
           var d = data[sid], recs = db.runs[m][mode][sid];
           Object.keys(recs).forEach(function (n) {
             var rec = recs[n];
-            if (rec.v === 2) return;
+            if (rec.v >= 2) return;
             var c = d && d.cases.filter(function (x) { return x.n === Number(n); })[0];
             var badRef = c && C.referencedCases(d.cases, c).length > 0;
             var empty = !String(rec.reply || "").trim();
@@ -449,7 +735,6 @@
     }
   }
 
-  refreshWho();
   loadSuites().then(function () { migrate(); render(); })
     .catch(function (e) { $("prog").textContent = "Couldn't load the suites: " + e.message; });
 })();
