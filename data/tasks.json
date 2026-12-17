@@ -1,7 +1,7 @@
 {
   "v": 1,
   "note": "Last run of each scheduled task, from the scheduler. Written by the Mission Control auto-fixer; read by Builder's Mission Control. Names and run times only.",
-  "checkedAt": "2026-12-17T12:42:17Z",
+  "checkedAt": "2026-12-17T23:42:06Z",
   "tasks": [
     {
       "name": "BeastMode HQ feeds (markets + intel)",
@@ -11,17 +11,17 @@
       "lastFinished": null,
       "lastStatus": null,
       "failure": null,
-      "nextRun": "2026-12-17T21:38:00Z"
+      "nextRun": "2026-12-18T12:38:00Z"
     },
     {
       "name": "Mission Control auto-fixer",
       "cron": "CRON_TZ=America/New_York 41 7,18 * * *",
       "enabled": true,
-      "lastFired": "2026-12-17T12:41:41Z",
+      "lastFired": "2026-12-17T23:41:39Z",
       "lastFinished": null,
       "lastStatus": "PENDING",
       "failure": null,
-      "nextRun": "2026-12-17T23:41:00Z"
+      "nextRun": "2026-12-18T12:41:00Z"
     },
     {
       "name": "Receipts: weekly scoreboard review",
