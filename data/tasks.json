@@ -1,7 +1,7 @@
 {
   "v": 1,
   "note": "Last run of each scheduled task, from the scheduler. Written by the Mission Control auto-fixer; read by Builder's Mission Control. Names and run times only.",
-  "checkedAt": "2026-12-18T23:42:07Z",
+  "checkedAt": "2026-12-19T12:41:52Z",
   "tasks": [
     {
       "name": "BeastMode HQ feeds (markets + intel)",
@@ -11,17 +11,17 @@
       "lastFinished": null,
       "lastStatus": null,
       "failure": null,
-      "nextRun": "2026-12-19T12:38:00Z"
+      "nextRun": "2026-12-19T21:38:00Z"
     },
     {
       "name": "Mission Control auto-fixer",
       "cron": "CRON_TZ=America/New_York 41 7,18 * * *",
       "enabled": true,
-      "lastFired": "2026-12-18T23:41:43Z",
+      "lastFired": "2026-12-19T12:41:25Z",
       "lastFinished": null,
       "lastStatus": "PENDING",
       "failure": null,
-      "nextRun": "2026-12-19T12:41:00Z"
+      "nextRun": "2026-12-19T23:41:00Z"
     },
     {
       "name": "Receipts: weekly scoreboard review",
@@ -47,11 +47,11 @@
       "name": "Morning Brief",
       "cron": "CRON_TZ=America/New_York 17 6 * * *",
       "enabled": true,
-      "lastFired": "2026-12-18T11:20:18Z",
-      "lastFinished": "2026-12-18T11:27:32Z",
+      "lastFired": "2026-12-19T11:20:13Z",
+      "lastFinished": "2026-12-19T11:28:22Z",
       "lastStatus": "SUCCEEDED",
       "failure": null,
-      "nextRun": "2026-12-19T11:19:56Z"
+      "nextRun": "2026-12-20T11:19:56Z"
     },
     {
       "name": "Skill Lab weekly improver",
