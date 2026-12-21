@@ -1,7 +1,7 @@
 {
   "v": 1,
   "note": "Last run of each scheduled task, from the scheduler. Written by the Mission Control auto-fixer; read by Builder's Mission Control. Names and run times only.",
-  "checkedAt": "2026-12-20T23:41:55Z",
+  "checkedAt": "2026-12-21T12:42:20Z",
   "tasks": [
     {
       "name": "BeastMode HQ feeds (markets + intel)",
@@ -11,17 +11,17 @@
       "lastFinished": null,
       "lastStatus": null,
       "failure": null,
-      "nextRun": "2026-12-21T12:38:00Z"
+      "nextRun": "2026-12-21T21:38:00Z"
     },
     {
       "name": "Mission Control auto-fixer",
       "cron": "CRON_TZ=America/New_York 41 7,18 * * *",
       "enabled": true,
-      "lastFired": "2026-12-20T23:41:27Z",
+      "lastFired": "2026-12-21T12:41:52Z",
       "lastFinished": null,
       "lastStatus": "PENDING",
       "failure": null,
-      "nextRun": "2026-12-21T12:41:00Z"
+      "nextRun": "2026-12-21T23:41:00Z"
     },
     {
       "name": "Receipts: weekly scoreboard review",
@@ -47,11 +47,11 @@
       "name": "Morning Brief",
       "cron": "CRON_TZ=America/New_York 17 6 * * *",
       "enabled": true,
-      "lastFired": "2026-12-20T11:20:13Z",
-      "lastFinished": "2026-12-20T11:33:14Z",
+      "lastFired": "2026-12-21T11:20:09Z",
+      "lastFinished": "2026-12-21T11:32:54Z",
       "lastStatus": "SUCCEEDED",
       "failure": null,
-      "nextRun": "2026-12-21T11:19:56Z"
+      "nextRun": "2026-12-22T11:19:56Z"
     },
     {
       "name": "Skill Lab weekly improver",
@@ -61,17 +61,17 @@
       "lastFinished": null,
       "lastStatus": null,
       "failure": null,
-      "nextRun": "2026-12-21T00:37:00Z"
+      "nextRun": "2026-12-28T00:37:00Z"
     },
     {
       "name": "Nemesis Sunday showdown ping",
       "cron": "CRON_TZ=America/New_York 5 21 * * 0",
       "enabled": true,
-      "lastFired": "2026-12-14T02:05:19Z",
-      "lastFinished": "2026-12-14T02:05:21Z",
+      "lastFired": "2026-12-21T02:05:20Z",
+      "lastFinished": "2026-12-21T02:05:22Z",
       "lastStatus": "SUCCEEDED",
       "failure": null,
-      "nextRun": "2026-12-21T02:05:00Z"
+      "nextRun": "2026-12-28T02:05:00Z"
     },
     {
       "name": "NBA fair lines: publish page",
@@ -91,7 +91,7 @@
       "lastFinished": null,
       "lastStatus": null,
       "failure": null,
-      "nextRun": "2026-12-21T11:55:00Z"
+      "nextRun": "2026-12-28T11:55:00Z"
     },
     {
       "name": "CPA & Accounting News Roundup",
@@ -101,7 +101,7 @@
       "lastFinished": null,
       "lastStatus": null,
       "failure": null,
-      "nextRun": "2026-12-21T11:50:00Z"
+      "nextRun": "2026-12-28T11:50:00Z"
     },
     {
       "name": "Big 4 Job Tracker",
@@ -111,7 +111,7 @@
       "lastFinished": null,
       "lastStatus": null,
       "failure": null,
-      "nextRun": "2026-12-21T11:52:00Z"
+      "nextRun": "2026-12-28T11:52:00Z"
     }
   ]
 }
